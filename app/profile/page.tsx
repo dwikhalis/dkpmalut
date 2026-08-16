@@ -32,10 +32,10 @@ export default function Page() {
   }
 
   return (
-    <div className="flex">
+    <div className="flex min-w-0">
       <DashSideMenu slug="home" userRole={role} />
 
-      <div className="flex h-full w-full lg:mx-12 mx-8 min-h-[70vh]">
+      <main className="mx-8 flex h-full min-h-[70vh] min-w-0 flex-1 lg:mx-12">
         {role === "admin" && (
           <AuthAdminAccess>
             <DashStats />
@@ -43,7 +43,7 @@ export default function Page() {
         )}
         {isPartnerRole(role) && <DashProfile />}
         {role === "user" && <DashProfile />}
-      </div>
+      </main>
     </div>
   );
 }

@@ -1219,7 +1219,7 @@ export default function DatasetConfig({
 
   return (
     <>
-      <div className="w-full space-y-5">
+      <div className="w-full min-w-0 max-w-full space-y-5 overflow-hidden">
         {message && (action !== "add" || hasImportedCsv) && (
           <div className="rounded-md border border-slate-300 bg-white p-3 text-sm text-slate-700">
             {message}

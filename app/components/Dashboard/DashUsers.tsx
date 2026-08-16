@@ -563,9 +563,16 @@ export default function DashUsers() {
             Tidak ada data pengguna.
           </div>
         ) : (
-          <div className="flex w-full flex-col gap-6">
+          <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2">
             {displayedUserGroups.map((group) => (
-              <section key={group.role} className="rounded-2xl border border-stone-200 bg-stone-50/60 p-4">
+              <section
+                key={group.role}
+                className={`rounded-2xl border border-stone-200 bg-stone-50/60 p-4 ${
+                  group.role === "kadis" || group.role === "sekdis"
+                    ? ""
+                    : "md:col-span-2"
+                }`}
+              >
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <h2 className="text-lg font-bold text-stone-900">{group.label}</h2>
                   <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-stone-600 ring-1 ring-stone-200">{group.users.length}</span>
@@ -573,7 +580,13 @@ export default function DashUsers() {
                 {group.users.length === 0 ? (
                   <p className="rounded-xl bg-white px-4 py-6 text-center text-sm text-stone-500">Belum ada {group.label.toLowerCase()}.</p>
                 ) : (
-                  <div className="grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  <div
+                    className={`grid w-full gap-4 ${
+                      group.role === "kadis" || group.role === "sekdis"
+                        ? "grid-cols-1"
+                        : "sm:grid-cols-2 xl:grid-cols-3"
+                    }`}
+                  >
             {group.users.map((user, index) => (
               <article
                 key={user.id}

@@ -39,15 +39,17 @@ export default function Page() {
       }`}
     >
       <DashSideMenu slug={slug} userRole={role} />
-      {slug === "pesan" && <DashMessage />}
-      {slug === "data" && <DashData />}
-      {slug === "pengguna" && <DashUsers />}
-      {slug === "app-cms" && <DashAppCMS />}
-      {slug === "logs" && (
-        <AuthAdminAccess>
-          <DashActivityLog />
-        </AuthAdminAccess>
-      )}
+      <main className="min-w-0 flex-1">
+        {slug === "pesan" && <DashMessage />}
+        {slug === "data" && <DashData />}
+        {slug === "pengguna" && <DashUsers />}
+        {slug === "app-cms" && <DashAppCMS />}
+        {slug === "logs" && (
+          <AuthAdminAccess>
+            <DashActivityLog />
+          </AuthAdminAccess>
+        )}
+      </main>
     </div>
   );
 }

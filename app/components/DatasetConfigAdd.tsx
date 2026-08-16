@@ -60,7 +60,7 @@ export default function DatasetConfigAdd({
   newDataRows,
 }: DatasetConfigAddProps) {
   return (
-    <div className="space-y-5">
+    <div className="w-full min-w-0 max-w-full space-y-5 overflow-hidden">
       <div className="flex w-full">
         <label className="flex w-full flex-col text-sm">
           <span className="font-medium">Judul Dataset</span>
@@ -134,8 +134,8 @@ export default function DatasetConfigAdd({
       )}
 
       {hasImportedCsv && (
-        <div className="space-y-4">
-          <div className="rounded-md border border-gray-300 bg-white p-3">
+        <div className="w-full min-w-0 space-y-4">
+          <div className="w-full min-w-0 rounded-md border border-gray-300 bg-white p-3">
             <div className="mb-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
               <div>
                 <h3 className="text-sm font-semibold">

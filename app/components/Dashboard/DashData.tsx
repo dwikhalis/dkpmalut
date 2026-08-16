@@ -1422,7 +1422,7 @@ export default function DashData({ onSignal = noopSignal }: Props) {
   );
   return (
     <div
-      className={`flex w-full max-w-full ${isDetailPage ? "overflow-hidden" : "overflow-visible"} md:pb-0 ${
+      className={`flex w-full min-w-0 max-w-full flex-1 ${isDetailPage ? "overflow-hidden" : "overflow-visible"} md:pb-0 ${
         mobileActions.mounted || saveCancelActions.mounted ? "pb-52" : "pb-0"
       }`}
     >
@@ -1998,7 +1998,7 @@ export default function DashData({ onSignal = noopSignal }: Props) {
 
       {mainPage !== "main" && (
         <div className="flex min-h-0 w-full min-w-0 max-w-full flex-col overflow-hidden">
-          <div className="relative flex items-center justify-center mb-6">
+          <div className="relative grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 mb-6">
             <Button
               variant="ghost"
               size="custom"
@@ -2009,9 +2009,9 @@ export default function DashData({ onSignal = noopSignal }: Props) {
               <LeftChevron className="size-6" />
             </Button>
 
-            <p className="font-bold text-center mx-auto text-lg">{pageTitle}</p>
+            <p className="min-w-0 truncate px-2 text-center text-lg font-bold">{pageTitle}</p>
 
-            <div className="hidden md:flex justify-center items-center">
+            <div className="hidden shrink-0 items-center justify-center md:flex">
               <div className="flex flex-row gap-1">
                 {showOuterActionButtons && (
                   <div>
@@ -2042,7 +2042,7 @@ export default function DashData({ onSignal = noopSignal }: Props) {
             </div>
           </div>
 
-          <div className="flex min-h-0 flex-col gap-6 mb-6">
+          <div className="flex min-h-0 w-full min-w-0 max-w-full flex-col gap-6 overflow-hidden mb-6">
             {(mainPage === "add" || mainPage === "mapadd" || mainPage === "linkadd" || mainPage === "dashboard") && (
               <div className="flex w-full flex-wrap gap-3">
                 <Button
