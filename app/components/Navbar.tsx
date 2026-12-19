@@ -208,14 +208,14 @@ export default function Navbar({
 
           {/* Desktop Menu */}
           <div className="hidden h-full gap-3 text-xs md:flex lg:gap-4 lg:text-sm 2xl:gap-8">
-            {isVisible("nav_menu_data") && (
+            {/* {isVisible("nav_menu_data") && (
               <Link
                 href="/data"
                 className="flex justify-center items-center hover:text-gray-400 h-full cursor-pointer"
               >
                 <span>{labels.nav_menu_data}</span>
               </Link>
-            )}
+            )} */}
             {isVisible("nav_menu_contact") && (
               <Link
                 href="/kontak"
@@ -370,7 +370,7 @@ export default function Navbar({
         : "invisible -translate-y-full pointer-events-none delay-500 motion-reduce:delay-0"
     }`}
         >
-          {isVisible("nav_menu_data") && (
+          {/* {isVisible("nav_menu_data") && (
             <Link
               href="/data"
               className="text-center"
@@ -380,7 +380,7 @@ export default function Navbar({
                 {labels.nav_menu_data}
               </span>
             </Link>
-          )}
+          )} */}
           {isVisible("nav_menu_contact") && (
             <Link
               href="/kontak"

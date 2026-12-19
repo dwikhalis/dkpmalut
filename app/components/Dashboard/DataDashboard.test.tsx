@@ -1,0 +1,238 @@
+// @vitest-environment dom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { Chart as ChartJS } from "chart.js";
+import { chartLayout } from "./DataChart";
+import DataExplorerPage from "@/app/datanew/page";
+import VisualizationPage from "@/app/datanew/[name]/page";
+import DataExplorerLayout from "@/app/datanew/layout";
+import PerikananCatch from "./PerikananCatch";
+import SosekPekerjaan from "./SosekPekerjaan";
+
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+vi.mock("@/lib/supabase/supabaseClient", () => {
+  const data = ["Pelabuhan", "Non-pelabuhan"].map((Landing, i) => ({
+    Landing,
+    Tahun: 2024 + i,
+    Subwpp: "715 A",
+    KKPD: "Gurici",
+    Species: "Lutjanus malabaricus",
+    Family: "Lutjanidae",
+    "Total Tangkapan": 12345,
+    CPUE: 80,
+    SPR: 0.25,
+    Ikan: "Kakap",
+    "HALMAHERA BARAT": 50,
+    Kabupaten: "Halmahera Barat",
+    Pembudidaya: 12,
+    "Total Produksi": 20,
+    "Luas Lahan": 120,
+    Nelayan: 80,
+    Informal: 20,
+    Pendapatan: 1000000,
+    "Kualitas hidup": 75,
+  }));
+  return {
+    supabase: {
+      from: () => ({ select: () => ({ data, range: () => ({ data }) }) }),
+      rpc: () => ({
+        data: {
+          options: { subwpp: ["715 A"], species: ["Kakap"], year: [2025] },
+          bins: [{ lower: 9, upper: 10, frequency: 4 }],
+          parameters: { lm: 9 },
+        },
+      }),
+    },
+  };
+});
+
+// Exercise the real chart controllers and plugins without a browser canvas.
+const observers = new Map<
+  ResizeObserver,
+  { callback: ResizeObserverCallback; target: Element }
+>();
+function resize(width: number) {
+  act(() => {
+    observers.forEach(({ callback, target }, observer) => {
+      callback(
+        [
+          {
+            target,
+            contentRect: { width, height: 300 },
+          } as ResizeObserverEntry,
+        ],
+        observer,
+      );
+    });
+  });
+}
+beforeEach(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private callback: ResizeObserverCallback) {}
+      observe(target: Element) {
+        observers.set(this as unknown as ResizeObserver, {
+          callback: this.callback,
+          target,
+        });
+      }
+      disconnect() {
+        observers.delete(this as unknown as ResizeObserver);
+      }
+    },
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+    function (this: HTMLCanvasElement) {
+      const context = {
+        canvas: this,
+        measureText: (text: string) => ({ width: String(text).length * 7 }),
+      };
+      return new Proxy(context, {
+        get: (target, key) => Reflect.get(target, key) ?? (() => {}),
+      }) as unknown as CanvasRenderingContext2D;
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 272, 300),
+  );
+  ChartJS.defaults.animation = false;
+});
+afterEach(() => {
+  cleanup();
+  observers.clear();
+  vi.unstubAllGlobals();
+});
+
+describe("DashDataNew", () => {
+  it.each([
+    ["Catch", "perikanan-kakap-catch", 2],
+    ["CPUE", "perikanan-kakap-cpue", 1],
+    ["SPR", "perikanan-kakap-spr", 1],
+    ["Length Frequency", "perikanan-kakap-length-frequency", 1],
+    ["Pelabuhan", "perikanan-apdesk-pelabuhan", 2],
+    ["Non-pelabuhan", "perikanan-apdesk-non-pelabuhan", 2],
+    ["Pembudidaya", "perikanan-budidaya-pembudidaya", 1],
+    ["Luas Lahan", "perikanan-budidaya-luas-lahan", 1],
+    ["Produksi", "perikanan-budidaya-produksi", 1],
+    ["Pekerjaan", "sosek-pekerjaan", 1],
+    ["KAP", "sosek-kap", 2],
+    ["Ekonomi", "sosek-ekonomi", 2],
+  ] as const)(
+    "renders public %s charts and expandable tables without a profile",
+    async (page, name, count) => {
+      const content = await VisualizationPage({
+        params: Promise.resolve({ name }),
+      });
+      render(<DataExplorerLayout>{content}</DataExplorerLayout>);
+      const buttons = await screen.findAllByRole("button", {
+        name: "Tampilkan Tabel",
+      });
+      expect(buttons).toHaveLength(count);
+      expect(screen.getByDisplayValue(page)).toBeTruthy();
+      await waitFor(() => {
+        for (const canvas of screen.getAllByRole("img")) {
+          expect(ChartJS.getChart(canvas as HTMLCanvasElement)).toBeDefined();
+        }
+      });
+      resize(272);
+      const charts = screen.getAllByRole("img");
+      expect(charts).toHaveLength(count);
+      for (const canvas of charts) {
+        const chart = ChartJS.getChart(canvas as HTMLCanvasElement);
+        expect(chart?.chartArea.width).toBeGreaterThan(0);
+        expect(chart?.chartArea.height).toBeGreaterThan(0);
+        expect(canvas.parentElement?.style.height).toBe("270px");
+      }
+      for (const button of buttons) fireEvent.click(button);
+      expect(screen.getAllByRole("table")).toHaveLength(count);
+      resize(700);
+      expect(screen.getAllByRole("img")[0].parentElement?.style.height).toBe(
+        "380px",
+      );
+      resize(1100);
+      expect(screen.getAllByRole("img")).toHaveLength(count);
+    },
+  );
+
+  it("keeps Subwpp on chart changes and links to a valid Budidaya page", async () => {
+    render(<PerikananCatch />);
+    await screen.findByDisplayValue("715 A");
+    fireEvent.change(screen.getByLabelText("Visualisasi"), {
+      target: { value: "SPR" },
+    });
+    expect(router.push).toHaveBeenCalledWith(
+      "/datanew/perikanan-kakap-spr?subwpp=715%20A",
+    );
+    fireEvent.change(screen.getByLabelText("Dataset Perikanan"), {
+      target: { value: "Budidaya" },
+    });
+    expect(router.push).toHaveBeenCalledWith(
+      "/datanew/perikanan-budidaya-pembudidaya",
+    );
+  });
+
+  it("keeps the KKPD selected in the explorer", async () => {
+    render(<DataExplorerPage />);
+    fireEvent.click(screen.getByText("Sosial Ekonomi"));
+    fireEvent.click(screen.getByText("Data Sosek Dalam KKPD"));
+    await screen.findByDisplayValue("Gurici");
+    fireEvent.click(screen.getByText("KAP"));
+    expect(router.push).toHaveBeenCalledWith("/datanew/sosek-kap?kkpd=Gurici");
+  });
+
+  it("uses public URLs for all three fisheries groups", async () => {
+    render(<DataExplorerPage />);
+    fireEvent.click(screen.getByText("Perikanan"));
+    fireEvent.click(screen.getByText("Data Perikanan Budidaya"));
+    fireEvent.click(screen.getByText("Produksi"));
+    expect(router.push).toHaveBeenLastCalledWith(
+      "/datanew/perikanan-budidaya-produksi",
+    );
+    fireEvent.click(screen.getByText("Data Perikanan Tangkap Apdesk"));
+    fireEvent.click(screen.getByText("Non-pelabuhan"));
+    expect(router.push).toHaveBeenLastCalledWith(
+      "/datanew/perikanan-apdesk-non-pelabuhan?landing=Non-pelabuhan",
+    );
+    fireEvent.click(screen.getByText("Kakap Kerapu"));
+    await screen.findByDisplayValue("715 A");
+    fireEvent.click(screen.getByText("Length Frequency"));
+    expect(router.push).toHaveBeenLastCalledWith(
+      "/datanew/perikanan-kakap-length-frequency?subwpp=715%20A",
+    );
+  });
+
+  it("shows interactive percentage labels on narrow pie charts", async () => {
+    render(<SosekPekerjaan />);
+    const item = await screen.findByRole("button", { name: /Nelayan.*80.00%/ });
+    fireEvent.click(item);
+    expect(item.getAttribute("aria-pressed")).toBe("false");
+    expect(
+      ChartJS.getChart(
+        screen.getByRole("img") as HTMLCanvasElement,
+      )?.getDataVisibility(1),
+    ).toBe(false);
+  });
+
+  it("bounds dense plots and retains desktop height", () => {
+    expect(chartLayout(272, 480, 30, 42).minWidth).toBeGreaterThan(272);
+    expect(chartLayout(272, 480, 5000, 42).minWidth).toBeLessThanOrEqual(3000);
+    expect(chartLayout(320, 480, 120, 0).minWidth).toBe(0);
+    expect(chartLayout(1100, 480, 10, 42)).toMatchObject({
+      minWidth: 0,
+      height: 480,
+    });
+  });
+});

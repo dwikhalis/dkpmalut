@@ -1,14 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import Button from "../Button";
-import { Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   getAppComponentConfig,
   getImagePreviewUrl,
 } from "@/lib/supabase/supabaseHelper";
-import HeroKabupatenSelector from "../HeroKabupatenSelector";
-import HeroDatasetResults from "../HeroDatasetResults";
 
 type AppLabels = Record<string, string>;
 
@@ -28,13 +25,6 @@ const fallbackLabels: AppLabels = {
 export default function Hero() {
   const [labels, setLabels] = useState<AppLabels>(fallbackLabels);
   const [visibility, setVisibility] = useState<Record<string, boolean>>({});
-
-  function scrollToKabupatenSelector() {
-    document.getElementById("jelajahi-wilayah")?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  }
 
   //! GET APP LABELS
   useEffect(() => {
@@ -85,7 +75,7 @@ export default function Hero() {
               </p>
             )}
 
-            {visibility.hero_button_label !== false &&
+            {/* {visibility.hero_button_label !== false &&
             visibility.hero_button_path !== false &&
             labels.hero_button_label.trim() &&
             labels.hero_button_path.trim() ? (
@@ -112,7 +102,7 @@ export default function Hero() {
                   />
                 ) : null}
               </div>
-            ) : null}
+            ) : null} */}
           </div>
 
           <div className="absolute inset-0 -z-1 bg-[radial-gradient(circle_at_78%_45%,rgba(255,255,255,0.24),transparent_34%)]" />
@@ -155,7 +145,7 @@ export default function Hero() {
               </p>
             )}
 
-            {visibility.hero_button_label !== false &&
+            {/* {visibility.hero_button_label !== false &&
             visibility.hero_button_path !== false &&
             labels.hero_button_label.trim() &&
             labels.hero_button_path.trim() ? (
@@ -182,7 +172,7 @@ export default function Hero() {
                   />
                 ) : null}
               </div>
-            ) : null}
+            ) : null} */}
           </div>
 
           {visibility.hero_image_mobile !== false &&
@@ -225,12 +215,13 @@ export default function Hero() {
         </div>
       </section>
 
+      {/*
       <section
         id="jelajahi-wilayah"
         className="bg-sky-50 px-4 py-16 sm:px-6 lg:px-12 lg:py-24"
         aria-labelledby="kabupaten-selector-heading"
       >
-        <div className="mx-auto grid max-w-6xl items-center gap-10 overflow-hidden rounded-3xl bg-gradient-to-br from-sky-950 via-sky-800 to-cyan-600 px-5 py-10 shadow-xl sm:px-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(20rem,1.2fr)] lg:px-14 lg:py-14">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 overflow-hidden rounded-3xl bg-gradient-to-br from-sky-950 via-sky-800 to-cyan-600 px-5 py-10 shadow-xl sm:px-10 lg:px-14 lg:py-14">
           <div className="text-center lg:text-left">
             <p className="text-sm font-bold uppercase tracking-[0.2em] text-cyan-200">
               Jelajahi Wilayah
@@ -262,6 +253,7 @@ export default function Hero() {
           </Suspense>
         </div>
       </section>
+            */}
     </>
   );
 }

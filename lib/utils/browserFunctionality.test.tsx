@@ -1,6 +1,7 @@
-// @vitest-environment jsdom
+// @vitest-environment dom
 
 import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 
 import { useRateLimitCountdown } from "@/app/hooks/useRateLimitCountdown";

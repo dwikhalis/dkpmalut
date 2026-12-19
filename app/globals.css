@@ -160,6 +160,22 @@ body {
     border-bottom-left-radius: 0 !important;
   }
 
+  /* Keep dashboard controls within their grid cells even for long species names. */
+  [data-explorer] select {
+    min-width: 0;
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+
+  @media (max-width: 63.999rem) {
+    [data-explorer] select {
+      width: 100%;
+      min-height: 2.75rem !important;
+      padding-inline: 0.5rem !important;
+      font-size: 1rem !important;
+    }
+  }
+
   input[type="checkbox"] {
     width: 1rem !important;
     height: 1rem !important;

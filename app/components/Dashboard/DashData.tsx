@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { LeftChevron, RightChevron, VerticalThreeDot } from "@/public/icons/iconSets";
+import {
+  LeftChevron,
+  RightChevron,
+  VerticalThreeDot,
+} from "@/public/icons/iconSets";
 import Button from "../Button";
 import { getDatasetPages } from "@/lib/supabase/supabaseHelper";
 import Dataset from "../Dataset";
@@ -14,10 +18,7 @@ import { useAuthStore } from "@/app/Stores/authStores";
 import type { EditSource } from "../DatasetConfig";
 import { supabase } from "@/lib/supabase/supabaseClient";
 import SpinnerLoading from "../SpinnerLoading";
-import {
-  collectionToCsv,
-  isFeatureCollection,
-} from "@/lib/utils/mapConfig";
+import { collectionToCsv, isFeatureCollection } from "@/lib/utils/mapConfig";
 import { useCollapsibleMount } from "@/lib/hooks/useCollapsibleMount";
 import { canManageData, isPartnerRole } from "@/lib/utils/roles";
 import {
@@ -39,7 +40,14 @@ interface Props {
 }
 
 type ActionType = "add" | "edit" | "list" | "delete";
-type MainPage = "main" | "add" | "edit" | "delete" | "mapadd" | "linkadd" | "dashboard";
+type MainPage =
+  | "main"
+  | "add"
+  | "edit"
+  | "delete"
+  | "mapadd"
+  | "linkadd"
+  | "dashboard";
 type DetailView =
   | "dataset"
   | "configuration"
@@ -122,7 +130,9 @@ function tableRowsToCsv(rows: Record<string, unknown>[]) {
 
   return [
     headers.join(","),
-    ...rows.map((row) => headers.map((header) => escapeValue(row[header])).join(",")),
+    ...rows.map((row) =>
+      headers.map((header) => escapeValue(row[header])).join(","),
+    ),
   ].join("\n");
 }
 
@@ -186,9 +196,7 @@ function getSafeView(value: string | null): DetailView {
   return "dataset";
 }
 
-function getPublicationStatus(
-  dataset: DatasetPage,
-): {
+function getPublicationStatus(dataset: DatasetPage): {
   label: string;
   className: string;
   title?: string;
@@ -322,9 +330,13 @@ export default function DashData({ onSignal = noopSignal }: Props) {
   const [actionChangeCount, setActionChangeCount] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
   const [addDataReady, setAddDataReady] = useState(false);
-  const [grantedAccess, setGrantedAccess] = useState<DatasetAccess | null>(null);
+  const [grantedAccess, setGrantedAccess] = useState<DatasetAccess | null>(
+    null,
+  );
   const [dashboardUploadsReady, setDashboardUploadsReady] = useState(true);
-  const [missingDashboardUploads, setMissingDashboardUploads] = useState<string[]>([]);
+  const [missingDashboardUploads, setMissingDashboardUploads] = useState<
+    string[]
+  >([]);
   const [dashboardUploadWarning, setDashboardUploadWarning] = useState("");
   const [visualizationSaved, setVisualizationSaved] = useState(false);
   const [visualizationWarning, setVisualizationWarning] = useState("");
@@ -376,11 +388,15 @@ export default function DashData({ onSignal = noopSignal }: Props) {
   const isLinkDetail = selectedDataset?.kind === "link";
   const ownsSelectedDataset = selectedDataset?.user_id === userId;
   const datasetAccess = {
-    can_add: !isPublicationReviewer && (role === "admin" || ownsSelectedDataset || grantedAccess?.can_add),
+    can_add:
+      !isPublicationReviewer &&
+      (role === "admin" || ownsSelectedDataset || grantedAccess?.can_add),
     can_edit:
-      !isPublicationReviewer && (role === "admin" || ownsSelectedDataset || grantedAccess?.can_edit),
+      !isPublicationReviewer &&
+      (role === "admin" || ownsSelectedDataset || grantedAccess?.can_edit),
     can_delete:
-      !isPublicationReviewer && (role === "admin" || ownsSelectedDataset || grantedAccess?.can_delete),
+      !isPublicationReviewer &&
+      (role === "admin" || ownsSelectedDataset || grantedAccess?.can_delete),
   };
   const isSharedPartnerDataset =
     isPartnerRole(role) &&
@@ -401,48 +417,50 @@ export default function DashData({ onSignal = noopSignal }: Props) {
               : "Layer"
     : isLinkDetail
       ? "Publikasi"
-    : detailView === "visualization"
-      ? isSharedPartnerDataset
-        ? "Preview"
-        : "Visualisasi"
-      : detailView === "configuration"
-        ? "Pengaturan"
-      : detailView === "publication"
-        ? "Publikasi"
-        : "Dataset";
+      : detailView === "visualization"
+        ? isSharedPartnerDataset
+          ? "Preview"
+          : "Visualisasi"
+        : detailView === "configuration"
+          ? "Pengaturan"
+          : detailView === "publication"
+            ? "Publikasi"
+            : "Dataset";
   const nextDetailView = isLinkDetail
     ? null
     : isPublicationReviewer
-    ? null
-    : isMapDetail
-    ? detailView === "mapadd"
-      ? "mapdataset"
-      : detailView === "mapdataset"
-        ? "mapvisualization"
-        : detailView === "mapvisualization"
-        ? "publication"
-        : null
-    : detailView === "dataset"
-      ? "visualization"
-      : detailView === "visualization" && (!isSharedPartnerDataset || isPublicationReviewer)
-        ? "publication"
-        : null;
+      ? null
+      : isMapDetail
+        ? detailView === "mapadd"
+          ? "mapdataset"
+          : detailView === "mapdataset"
+            ? "mapvisualization"
+            : detailView === "mapvisualization"
+              ? "publication"
+              : null
+        : detailView === "dataset"
+          ? "visualization"
+          : detailView === "visualization" &&
+              (!isSharedPartnerDataset || isPublicationReviewer)
+            ? "publication"
+            : null;
   const nextDetailLabel =
     nextDetailView === "mapdataset"
       ? "Layer"
       : nextDetailView === "mapvisualization"
-      ? "Visualisasi"
-      : nextDetailView === "visualization" && isSharedPartnerDataset
-        ? "Preview"
-        : nextDetailView === "visualization"
-          ? "Visualisasi"
-          : nextDetailView === "publication"
-            ? "Publikasi"
-            : "";
+        ? "Visualisasi"
+        : nextDetailView === "visualization" && isSharedPartnerDataset
+          ? "Preview"
+          : nextDetailView === "visualization"
+            ? "Visualisasi"
+            : nextDetailView === "publication"
+              ? "Publikasi"
+              : "";
 
   const selectedActionOwnerId =
     selectedOwnerId || searchParams.get("owner") || userId;
-  const isAddMode = mainPage === "add" || mainPage === "mapadd" || mainPage === "linkadd";
+  const isAddMode =
+    mainPage === "add" || mainPage === "mapadd" || mainPage === "linkadd";
   const showOuterActionButtons =
     mainPage === "linkadd" || !isAddMode || addDataReady;
   const actionCountLabel =
@@ -454,11 +472,14 @@ export default function DashData({ onSignal = noopSignal }: Props) {
 
     setActionChangeCount(count);
   }, []);
-  const handleDashboardUploadReadiness = useCallback((ready: boolean, missing: string[]) => {
-    setDashboardUploadsReady(ready);
-    setMissingDashboardUploads(missing);
-    if (ready) setDashboardUploadWarning("");
-  }, []);
+  const handleDashboardUploadReadiness = useCallback(
+    (ready: boolean, missing: string[]) => {
+      setDashboardUploadsReady(ready);
+      setMissingDashboardUploads(missing);
+      if (ready) setDashboardUploadWarning("");
+    },
+    [],
+  );
   const handleVisualizationSaved = useCallback(() => {
     setVisualizationSaved(true);
     setVisualizationWarning("");
@@ -499,42 +520,54 @@ export default function DashData({ onSignal = noopSignal }: Props) {
     return ownerNameMap[ownerId] ?? "Dataset Dibagikan";
   };
 
-  const datasetFilterOptions = useMemo(() => ({
-    kinds: Array.from(new Set(datasetPages.map((dataset) => dataset.kind))),
-    owners: Array.from(
-      new Set(
-        datasetPages
-          .map((dataset) => dataset.user_id)
-          .filter(
-            (ownerId): ownerId is string =>
-              Boolean(ownerId) &&
-              ownerRows.some(
-                (owner) => owner.id === ownerId && owner.role === "partner",
-              ),
-          ),
-      ),
-    ) as string[],
-  }), [datasetPages, ownerRows]);
+  const datasetFilterOptions = useMemo(
+    () => ({
+      kinds: Array.from(new Set(datasetPages.map((dataset) => dataset.kind))),
+      owners: Array.from(
+        new Set(
+          datasetPages
+            .map((dataset) => dataset.user_id)
+            .filter(
+              (ownerId): ownerId is string =>
+                Boolean(ownerId) &&
+                ownerRows.some(
+                  (owner) => owner.id === ownerId && owner.role === "partner",
+                ),
+            ),
+        ),
+      ) as string[],
+    }),
+    [datasetPages, ownerRows],
+  );
 
   const filteredDatasetPages = useMemo(
-    () => datasetPages.filter((dataset) => {
-      const publication = getPublicationFilterValue(dataset);
-      return (
-        (kindFilter === "all" || dataset.kind === kindFilter) &&
-        (publicationFilter === "all" ||
-          (publicationFilter === "requested"
-            ? publication === "requested" || publication === "process"
-            : publication === publicationFilter)) &&
-        (!isPublicationGranter ||
-          ownerFilter === "all" ||
-          dataset.user_id === ownerFilter)
-      );
-    }),
-    [datasetPages, isPublicationGranter, kindFilter, publicationFilter, ownerFilter],
+    () =>
+      datasetPages.filter((dataset) => {
+        const publication = getPublicationFilterValue(dataset);
+        return (
+          (kindFilter === "all" || dataset.kind === kindFilter) &&
+          (publicationFilter === "all" ||
+            (publicationFilter === "requested"
+              ? publication === "requested" || publication === "process"
+              : publication === publicationFilter)) &&
+          (!isPublicationGranter ||
+            ownerFilter === "all" ||
+            dataset.user_id === ownerFilter)
+        );
+      }),
+    [
+      datasetPages,
+      isPublicationGranter,
+      kindFilter,
+      publicationFilter,
+      ownerFilter,
+    ],
   );
 
   const pendingPublicationCount = useMemo(
-    () => datasetPages.filter((dataset) => dataset.published === "requested").length,
+    () =>
+      datasetPages.filter((dataset) => dataset.published === "requested")
+        .length,
     [datasetPages],
   );
 
@@ -588,22 +621,21 @@ export default function DashData({ onSignal = noopSignal }: Props) {
       });
   }, [getOwnerName, filteredDatasetPages, isPublicationReviewer, role, userId]);
 
-  const pageTitle =
-    isNewMapPage
-      ? "Tambah Peta"
-      : mainPage === "mapadd"
-        ? labels.add
-        : mainPage === "linkadd"
-          ? "Tambah Link"
+  const pageTitle = isNewMapPage
+    ? "Tambah Peta"
+    : mainPage === "mapadd"
+      ? labels.add
+      : mainPage === "linkadd"
+        ? "Tambah Link"
         : mainPage === "dashboard"
           ? "Dashboard Perikanan"
-        : mainPage === "add"
-          ? labels.add
-          : mainPage === "edit"
-            ? labels.edit
-            : mainPage === "delete"
-              ? labels.delete
-              : selectedDataset?.label || labels.home;
+          : mainPage === "add"
+            ? labels.add
+            : mainPage === "edit"
+              ? labels.edit
+              : mainPage === "delete"
+                ? labels.delete
+                : selectedDataset?.label || labels.home;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -650,15 +682,11 @@ export default function DashData({ onSignal = noopSignal }: Props) {
   }, [ownsSelectedDataset, role, selectedDataset, userId]);
 
   useEffect(() => {
-    if (
-      !isSharedPartnerDataset || !selectedDataset
-    ) {
+    if (!isSharedPartnerDataset || !selectedDataset) {
       return;
     }
 
-    if (
-      detailView === "publication"
-    ) {
+    if (detailView === "publication") {
       setAction("list");
       setShowMobileAction(false);
       const params = new URLSearchParams(searchParams.toString());
@@ -689,7 +717,14 @@ export default function DashData({ onSignal = noopSignal }: Props) {
     if (!isPublicationReviewer || !isDetailPage || !selectedDataset) return;
     if (searchParams.get("view") === "publication") return;
     router.replace(`${pathname}?view=publication`, { scroll: false });
-  }, [isDetailPage, isPublicationReviewer, pathname, router, searchParams, selectedDataset]);
+  }, [
+    isDetailPage,
+    isPublicationReviewer,
+    pathname,
+    router,
+    searchParams,
+    selectedDataset,
+  ]);
 
   useEffect(() => {
     if (loading || !userId) return;
@@ -711,7 +746,9 @@ export default function DashData({ onSignal = noopSignal }: Props) {
       ) {
         const cachedReviewerOwnerIds = new Set(
           cached.owners
-            .filter((owner) => owner.role === "kadis" || owner.role === "sekdis")
+            .filter(
+              (owner) => owner.role === "kadis" || owner.role === "sekdis",
+            )
             .map((owner) => owner.id),
         );
         setDatasetPages(
@@ -760,7 +797,9 @@ export default function DashData({ onSignal = noopSignal }: Props) {
 
         let mapQuery = supabase
           .from("map_datasets")
-          .select("id, label, user_id, published, import_status, draft_expires_at, created_at, updated_at")
+          .select(
+            "id, label, user_id, published, import_status, draft_expires_at, created_at, updated_at",
+          )
           .order("label", { ascending: true });
 
         if (role !== "admin" && !isPublicationReviewer) {
@@ -770,7 +809,10 @@ export default function DashData({ onSignal = noopSignal }: Props) {
         let { data: mapRows, error: mapError } = await mapQuery;
 
         if (mapError) {
-          console.warn("Map draft columns unavailable, using legacy query:", mapError);
+          console.warn(
+            "Map draft columns unavailable, using legacy query:",
+            mapError,
+          );
 
           let fallbackMapQuery = supabase
             .from("map_datasets")
@@ -796,7 +838,8 @@ export default function DashData({ onSignal = noopSignal }: Props) {
         let nextDatasetPages: DatasetPage[] = [
           ...visibleDatasetRows.map((item) => ({
             ...item,
-            kind: item.kind === "link" ? "link" as const : "dataset" as const,
+            kind:
+              item.kind === "link" ? ("link" as const) : ("dataset" as const),
           })),
           ...((mapRows ?? []) as Omit<DatasetPage, "kind">[]).map((item) => ({
             ...item,
@@ -805,11 +848,29 @@ export default function DashData({ onSignal = noopSignal }: Props) {
           })),
         ];
 
-        let workflowQuery = supabase.from("datasets").select("id, user_id, label, published, created_at, updated_at").eq("kind", "dashboard").order("label", { ascending: true });
-        if (role !== "admin" && !isPublicationReviewer) workflowQuery = workflowQuery.eq("user_id", userId);
-        const { data: workflowRows, error: workflowError } = await workflowQuery;
-        if (workflowError) console.warn("Dashboard workflows are unavailable:", workflowError);
-        else nextDatasetPages.push(...(workflowRows ?? []).map((item) => ({ id: item.id, user_id: item.user_id, label: item.label, published: item.published, kind: "dashboard" as const, import_status: "ready" as const, draft_expires_at: null })));
+        let workflowQuery = supabase
+          .from("datasets")
+          .select("id, user_id, label, published, created_at, updated_at")
+          .eq("kind", "dashboard")
+          .order("label", { ascending: true });
+        if (role !== "admin" && !isPublicationReviewer)
+          workflowQuery = workflowQuery.eq("user_id", userId);
+        const { data: workflowRows, error: workflowError } =
+          await workflowQuery;
+        if (workflowError)
+          console.warn("Dashboard workflows are unavailable:", workflowError);
+        else
+          nextDatasetPages.push(
+            ...(workflowRows ?? []).map((item) => ({
+              id: item.id,
+              user_id: item.user_id,
+              label: item.label,
+              published: item.published,
+              kind: "dashboard" as const,
+              import_status: "ready" as const,
+              draft_expires_at: null,
+            })),
+          );
 
         const approvalResourceIds = nextDatasetPages.map((item) => item.id);
         if (approvalResourceIds.length > 0) {
@@ -819,9 +880,15 @@ export default function DashData({ onSignal = noopSignal }: Props) {
             .in("resource_id", approvalResourceIds);
 
           if (approvalError) {
-            console.warn("Status persetujuan publikasi tidak tersedia:", approvalError);
+            console.warn(
+              "Status persetujuan publikasi tidak tersedia:",
+              approvalError,
+            );
           } else {
-            const approvalMap = new Map<string, DatasetPage["approval_statuses"]>();
+            const approvalMap = new Map<
+              string,
+              DatasetPage["approval_statuses"]
+            >();
             (approvalRows ?? []).forEach((approval) => {
               const key = `${approval.resource_kind}:${approval.resource_id}`;
               const current = approvalMap.get(key) ?? {};
@@ -854,13 +921,14 @@ export default function DashData({ onSignal = noopSignal }: Props) {
         if (metricResourceIds.length > 0) {
           const { data: metricRows, error: metricError } = await supabase
             .from("dataset_public_metrics")
-            .select(
-              "resource_kind, resource_id, view_count, download_count",
-            )
+            .select("resource_kind, resource_id, view_count, download_count")
             .in("resource_id", metricResourceIds);
 
           if (metricError) {
-            console.warn("Dataset public metrics are unavailable:", metricError);
+            console.warn(
+              "Dataset public metrics are unavailable:",
+              metricError,
+            );
           } else {
             const metricMap = new Map(
               (metricRows ?? []).map((metric) => [
@@ -941,10 +1009,12 @@ export default function DashData({ onSignal = noopSignal }: Props) {
         }
 
         const ownerIds = Array.from(
-          new Set([
-            userId,
-            ...nextDatasetPages.map((dataset) => dataset.user_id),
-          ].filter((ownerId): ownerId is string => Boolean(ownerId))),
+          new Set(
+            [
+              userId,
+              ...nextDatasetPages.map((dataset) => dataset.user_id),
+            ].filter((ownerId): ownerId is string => Boolean(ownerId)),
+          ),
         );
         let nextOwnerRows: OwnerRow[] = [];
 
@@ -962,11 +1032,14 @@ export default function DashData({ onSignal = noopSignal }: Props) {
 
         const reviewerOwnerIds = new Set(
           nextOwnerRows
-            .filter((owner) => owner.role === "kadis" || owner.role === "sekdis")
+            .filter(
+              (owner) => owner.role === "kadis" || owner.role === "sekdis",
+            )
             .map((owner) => owner.id),
         );
         nextDatasetPages = nextDatasetPages.filter(
-          (dataset) => !dataset.user_id || !reviewerOwnerIds.has(dataset.user_id),
+          (dataset) =>
+            !dataset.user_id || !reviewerOwnerIds.has(dataset.user_id),
         );
         nextOwnerRows = nextOwnerRows.filter(
           (owner) => owner.role !== "kadis" && owner.role !== "sekdis",
@@ -977,7 +1050,9 @@ export default function DashData({ onSignal = noopSignal }: Props) {
           (role === "admin" || role === "kadis" || role === "sekdis")
         ) {
           setPublicationFilter(
-            nextDatasetPages.some((dataset) => dataset.published === "requested")
+            nextDatasetPages.some(
+              (dataset) => dataset.published === "requested",
+            )
               ? "requested"
               : "all",
           );
@@ -1075,7 +1150,11 @@ export default function DashData({ onSignal = noopSignal }: Props) {
       return;
     }
 
-    if (["dashboardadd", "dashboardvisualize", "dashboardpublish"].includes(urlAction ?? "")) {
+    if (
+      ["dashboardadd", "dashboardvisualize", "dashboardpublish"].includes(
+        urlAction ?? "",
+      )
+    ) {
       setSelectedOwnerId(searchParams.get("owner") || userId);
       setMainPage("dashboard");
       setAction("list");
@@ -1107,7 +1186,7 @@ export default function DashData({ onSignal = noopSignal }: Props) {
 
   const showSaveCancelAction =
     !showMobileAction &&
-    ((mainPage === "linkadd") ||
+    (mainPage === "linkadd" ||
       (isAddMode && addDataReady) ||
       (!isAddMode &&
         (action === "edit" ||
@@ -1420,6 +1499,7 @@ export default function DashData({ onSignal = noopSignal }: Props) {
       </div>
     </details>
   );
+
   return (
     <div
       className={`flex w-full min-w-0 max-w-full flex-1 ${isDetailPage ? "overflow-hidden" : "overflow-visible"} md:pb-0 ${
@@ -1427,7 +1507,9 @@ export default function DashData({ onSignal = noopSignal }: Props) {
       }`}
     >
       {mainPage === "main" && (
-        <div className={`flex w-full min-w-0 max-w-full flex-col ${isDetailPage ? "overflow-hidden" : "overflow-visible"}`}>
+        <div
+          className={`flex w-full min-w-0 max-w-full flex-col ${isDetailPage ? "overflow-hidden" : "overflow-visible"}`}
+        >
           <div className="mb-6 flex w-full min-w-0 items-center gap-3">
             {isDetailPage && (
               <Button
@@ -1460,154 +1542,163 @@ export default function DashData({ onSignal = noopSignal }: Props) {
               {pageTitle}
             </p>
 
-            {isDetailPage && selectedDataset && !isLinkDetail && !isPublicationReviewer && (
-              <>
-                <div className="hidden shrink-0 items-center justify-end md:flex">
-                  <details
-                    three-dot-menu="true"
-                    className="group relative"
-                  >
-                    <summary
-                      className={`list-none cursor-pointer text-xs ${
-                        action === "edit" ||
-                        action === "add" ||
-                        action === "delete"
-                          ? "hidden"
-                          : "flex"
-                      }`}
-                    >
-                      <VerticalThreeDot className="size-6 drop-shadow-md" />
-                    </summary>
+            {isDetailPage &&
+              selectedDataset &&
+              !isLinkDetail &&
+              !isPublicationReviewer && (
+                <>
+                  <div className="hidden shrink-0 items-center justify-end md:flex">
+                    <details three-dot-menu="true" className="group relative">
+                      <summary
+                        className={`list-none cursor-pointer text-xs ${
+                          action === "edit" ||
+                          action === "add" ||
+                          action === "delete"
+                            ? "hidden"
+                            : "flex"
+                        }`}
+                      >
+                        <VerticalThreeDot className="size-6 drop-shadow-md" />
+                      </summary>
 
-                    <div className="absolute right-0 z-30 mt-2 flex flex-col rounded-lg border border-gray-400 bg-white p-2 shadow-lg">
-                      {selectedDataset.kind === "map" ? (
-                        <>
-                          <button
-                            className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
-                            onClick={() => setDetailAction("edit")}
-                          >
-                            Edit Layer
-                          </button>
-
-                          <button
-                            className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
-                            onClick={() => setDetailAction("add")}
-                          >
-                            Tambah Layer
-                          </button>
-
-                          <button
-                            className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
-                            onClick={() => setDetailAction("delete")}
-                          >
-                            Hapus Layer
-                          </button>
-
-                          <button
-                            className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
-                            onClick={handleDownloadCsv}
-                          >
-                            Download CSV
-                          </button>
-
-                        </>
-                      ) : (
-                        <>
-                          {selectedDataset.kind !== "dashboard" && datasetAccess.can_edit && <button
-                            className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
-                            onClick={() => setDetailAction("edit")}
-                          >
-                            Edit Data
-                          </button>}
-
-                          {datasetAccess.can_add && <button
-                            className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
-                            onClick={() => setDetailAction("add")}
-                          >
-                            Tambah Data
-                          </button>}
-
-                          {selectedDataset.kind !== "dashboard" && datasetAccess.can_delete && <button
-                            className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
-                            onClick={() => setDetailAction("delete")}
-                          >
-                            Hapus Data
-                          </button>}
-
-                          {selectedDataset.kind !== "dashboard" && <button
-                            className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
-                            onClick={handleDownloadCsv}
-                          >
-                            Download CSV
-                          </button>}
-
-                          {role === "admin" && (
+                      <div className="absolute right-0 z-30 mt-2 flex flex-col rounded-lg border border-gray-400 bg-white p-2 shadow-lg">
+                        {selectedDataset.kind === "map" ? (
+                          <>
                             <button
-                              className="whitespace-nowrap p-2 px-2 text-left text-sm hover:bg-sky-200"
-                              onClick={() => setDetailView("configuration")}
+                              className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
+                              onClick={() => setDetailAction("edit")}
                             >
-                              Pengaturan
+                              Edit Layer
                             </button>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </details>
 
-                  <div className="flex gap-1">
-                    <div
-                      className={
-                        action === "edit" ||
-                        action === "delete" ||
-                        (action === "add" && addDataReady)
-                          ? "flex"
-                          : "hidden"
-                      }
-                    >
-                      <Button
-                        color="grey"
-                        size="lg"
-                        textSize="sm"
-                        text="Batal"
-                        link="none"
-                        onClick={() => setDetailAction("list")}
-                      />
-                    </div>
+                            <button
+                              className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
+                              onClick={() => setDetailAction("add")}
+                            >
+                              Tambah Layer
+                            </button>
 
-                    <div
-                      className={
-                        action === "edit" ||
-                        action === "add" ||
-                        action === "delete"
-                          ? "flex"
-                          : "hidden"
-                      }
-                    >
-                      <Button
-                        color={action === "delete" ? "red" : "green"}
-                        size="lg"
-                        textSize="sm"
-                        text={actionCountLabel}
-                        link="none"
-                        onClick={() => setSaveData((prev) => prev + 1)}
-                      />
+                            <button
+                              className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
+                              onClick={() => setDetailAction("delete")}
+                            >
+                              Hapus Layer
+                            </button>
+
+                            <button
+                              className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
+                              onClick={handleDownloadCsv}
+                            >
+                              Download CSV
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            {selectedDataset.kind !== "dashboard" &&
+                              datasetAccess.can_edit && (
+                                <button
+                                  className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
+                                  onClick={() => setDetailAction("edit")}
+                                >
+                                  Edit Data
+                                </button>
+                              )}
+
+                            {datasetAccess.can_add && (
+                              <button
+                                className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
+                                onClick={() => setDetailAction("add")}
+                              >
+                                Tambah Data
+                              </button>
+                            )}
+
+                            {selectedDataset.kind !== "dashboard" &&
+                              datasetAccess.can_delete && (
+                                <button
+                                  className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
+                                  onClick={() => setDetailAction("delete")}
+                                >
+                                  Hapus Data
+                                </button>
+                              )}
+
+                            {selectedDataset.kind !== "dashboard" && (
+                              <button
+                                className="whitespace-nowrap text-left text-sm hover:bg-sky-200 px-2 p-2"
+                                onClick={handleDownloadCsv}
+                              >
+                                Download CSV
+                              </button>
+                            )}
+
+                            {role === "admin" && (
+                              <button
+                                className="whitespace-nowrap p-2 px-2 text-left text-sm hover:bg-sky-200"
+                                onClick={() => setDetailView("configuration")}
+                              >
+                                Pengaturan
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </details>
+
+                    <div className="flex gap-1">
+                      <div
+                        className={
+                          action === "edit" ||
+                          action === "delete" ||
+                          (action === "add" && addDataReady)
+                            ? "flex"
+                            : "hidden"
+                        }
+                      >
+                        <Button
+                          color="grey"
+                          size="lg"
+                          textSize="sm"
+                          text="Batal"
+                          link="none"
+                          onClick={() => setDetailAction("list")}
+                        />
+                      </div>
+
+                      <div
+                        className={
+                          action === "edit" ||
+                          action === "add" ||
+                          action === "delete"
+                            ? "flex"
+                            : "hidden"
+                        }
+                      >
+                        <Button
+                          color={action === "delete" ? "red" : "green"}
+                          size="lg"
+                          textSize="sm"
+                          text={actionCountLabel}
+                          link="none"
+                          onClick={() => setSaveData((prev) => prev + 1)}
+                        />
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex shrink-0 items-center justify-center md:hidden">
-                  <Button
-                    variant="ghost"
-                    size="custom"
-                    aria-label="Buka aksi data"
-                    className="py-3 pl-3 text-stone-900 hover:bg-transparent"
-                    onClick={() => setShowMobileAction(true)}
-                  >
-                    <VerticalThreeDot className="size-6 drop-shadow-md" />
-                  </Button>
-                </div>
-              </>
-            )}
+                  <div className="flex shrink-0 items-center justify-center md:hidden">
+                    <Button
+                      variant="ghost"
+                      size="custom"
+                      aria-label="Buka aksi data"
+                      className="py-3 pl-3 text-stone-900 hover:bg-transparent"
+                      onClick={() => setShowMobileAction(true)}
+                    >
+                      <VerticalThreeDot className="size-6 drop-shadow-md" />
+                    </Button>
+                  </div>
+                </>
+              )}
 
             {isDetailPage && (!selectedDataset || isLinkDetail) && (
               <div className="w-9 shrink-0" aria-hidden="true" />
@@ -1630,8 +1721,14 @@ export default function DashData({ onSignal = noopSignal }: Props) {
                       !dashboardUploadsReady)
                   }
                   onClick={() => {
-                    if (selectedDataset?.kind === "dashboard" && nextDetailView === "visualization" && !dashboardUploadsReady) {
-                      setDashboardUploadWarning(`Upload belum lengkap: ${missingDashboardUploads.join(" dan ")}.`);
+                    if (
+                      selectedDataset?.kind === "dashboard" &&
+                      nextDetailView === "visualization" &&
+                      !dashboardUploadsReady
+                    ) {
+                      setDashboardUploadWarning(
+                        `Upload belum lengkap: ${missingDashboardUploads.join(" dan ")}.`,
+                      );
                       return;
                     }
                     setDetailStep(nextDetailView);
@@ -1646,7 +1743,10 @@ export default function DashData({ onSignal = noopSignal }: Props) {
           )}
 
           {dashboardUploadWarning && selectedDataset?.kind === "dashboard" && (
-            <div role="alert" className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+            <div
+              role="alert"
+              className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
+            >
               {dashboardUploadWarning}
             </div>
           )}
@@ -1704,29 +1804,28 @@ export default function DashData({ onSignal = noopSignal }: Props) {
                   >
                     <option value="all">Semua status</option>
                     {datasetPages.some(
-                      (dataset) =>
-                        dataset.import_status === "draft",
-                    ) && (
-                      <option value="draft">Draf</option>
-                    )}
+                      (dataset) => dataset.import_status === "draft",
+                    ) && <option value="draft">Draf</option>}
                     {datasetPages.some(
                       (dataset) =>
                         dataset.import_status !== "draft" &&
                         dataset.published === null,
                     ) && (
-                      <option value="not-published">Belum Dipublikasikan</option>
+                      <option value="not-published">
+                        Belum Dipublikasikan
+                      </option>
                     )}
-                    {datasetPages.some((dataset) => dataset.published === "requested") && (
+                    {datasetPages.some(
+                      (dataset) => dataset.published === "requested",
+                    ) && (
                       <option value="requested">Diajukan &amp; Proses</option>
                     )}
                     {datasetPages.some(
                       (dataset) => dataset.published === "approved",
-                    ) && (
-                      <option value="approved">Dipublikasikan</option>
-                    )}
-                    {datasetPages.some((dataset) => dataset.published === "rejected") && (
-                      <option value="rejected">Ditolak</option>
-                    )}
+                    ) && <option value="approved">Dipublikasikan</option>}
+                    {datasetPages.some(
+                      (dataset) => dataset.published === "rejected",
+                    ) && <option value="rejected">Ditolak</option>}
                   </select>
                 </label>
 
@@ -1754,7 +1853,8 @@ export default function DashData({ onSignal = noopSignal }: Props) {
                   role="status"
                   className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 shadow-sm"
                 >
-                  {pendingPublicationCount} dataset masih menunggu persetujuan publikasi.
+                  {pendingPublicationCount} dataset masih menunggu persetujuan
+                  publikasi.
                 </div>
               )}
 
@@ -1765,7 +1865,8 @@ export default function DashData({ onSignal = noopSignal }: Props) {
                       {group.ownerName}
                     </h2>
 
-                    {!isPublicationReviewer && (role === "admin" || group.ownerId === userId) &&
+                    {!isPublicationReviewer &&
+                      (role === "admin" || group.ownerId === userId) &&
                       renderGroupActions(group.ownerId)}
                   </div>
 
@@ -1775,9 +1876,7 @@ export default function DashData({ onSignal = noopSignal }: Props) {
                     </p>
                   ) : (
                     group.datasets.map((dataset) => {
-                      const publicationStatus = getPublicationStatus(
-                        dataset,
-                      );
+                      const publicationStatus = getPublicationStatus(dataset);
                       const statusCallout = getStatusCallout(dataset);
 
                       return (
@@ -1804,10 +1903,14 @@ export default function DashData({ onSignal = noopSignal }: Props) {
                               router.push(
                                 `/profile/data/${toSlug(dataset.label)}${
                                   dataset.kind === "map"
-                                    ? isPublicationReviewer ? "?view=publication" : "?view=mapdataset"
+                                    ? isPublicationReviewer
+                                      ? "?view=publication"
+                                      : "?view=mapdataset"
                                     : dataset.kind === "link"
                                       ? "?view=publication"
-                                      : isPublicationReviewer ? "?view=publication" : ""
+                                      : isPublicationReviewer
+                                        ? "?view=publication"
+                                        : ""
                                 }`,
                               );
                             }, 500);
@@ -1818,14 +1921,12 @@ export default function DashData({ onSignal = noopSignal }: Props) {
                             <span className="mt-0.5 block text-xs text-gray-500 group-hover:text-white/80">
                               Dilihat: {dataset.view_count ?? 0}
                               {dataset.kind !== "link" && (
-                                <>
-                                  {" "}
-                                  | Diunduh: {dataset.download_count ?? 0}
-                                </>
+                                <> | Diunduh: {dataset.download_count ?? 0}</>
                               )}
                             </span>
                             <span className="mt-1 block text-xs text-gray-500 group-hover:text-white/80">
-                              Terakhir diupdate oleh {dataset.updated_by ??
+                              Terakhir diupdate oleh{" "}
+                              {dataset.updated_by ??
                                 ownerRows.find(
                                   (owner) => owner.id === dataset.user_id,
                                 )?.username ??
@@ -1873,7 +1974,10 @@ export default function DashData({ onSignal = noopSignal }: Props) {
                                 );
                               }}
                               onKeyDown={(event) => {
-                                if (event.key !== "Enter" && event.key !== " ") {
+                                if (
+                                  event.key !== "Enter" &&
+                                  event.key !== " "
+                                ) {
                                   return;
                                 }
                                 event.preventDefault();
@@ -1896,15 +2000,39 @@ export default function DashData({ onSignal = noopSignal }: Props) {
                               } absolute right-0 top-full z-[100] mt-2 w-56 rounded-lg border border-stone-300 bg-white px-3 py-2 text-left text-xs font-normal leading-relaxed text-stone-700 shadow-xl`}
                               onClick={(event) => event.stopPropagation()}
                             >
-                              <span className="block">{statusCallout.message}</span>
+                              <span className="block">
+                                {statusCallout.message}
+                              </span>
                               <span className="block font-semibold">
                                 {statusCallout.date}
                               </span>
-                              {getPublicationFilterValue(dataset) === "process" && (
+                              {getPublicationFilterValue(dataset) ===
+                                "process" && (
                                 <span className="mt-2 block space-y-1 border-t border-stone-200 pt-2">
-                                  <span className="flex justify-between gap-3"><span>Kadis</span><strong>{getApprovalLabel(dataset.approval_statuses?.kadis)}</strong></span>
-                                  <span className="flex justify-between gap-3"><span>Sekdis</span><strong>{getApprovalLabel(dataset.approval_statuses?.sekdis)}</strong></span>
-                                  <span className="flex justify-between gap-3"><span>Admin</span><strong>{getApprovalLabel(dataset.approval_statuses?.admin)}</strong></span>
+                                  <span className="flex justify-between gap-3">
+                                    <span>Kadis</span>
+                                    <strong>
+                                      {getApprovalLabel(
+                                        dataset.approval_statuses?.kadis,
+                                      )}
+                                    </strong>
+                                  </span>
+                                  <span className="flex justify-between gap-3">
+                                    <span>Sekdis</span>
+                                    <strong>
+                                      {getApprovalLabel(
+                                        dataset.approval_statuses?.sekdis,
+                                      )}
+                                    </strong>
+                                  </span>
+                                  <span className="flex justify-between gap-3">
+                                    <span>Admin</span>
+                                    <strong>
+                                      {getApprovalLabel(
+                                        dataset.approval_statuses?.admin,
+                                      )}
+                                    </strong>
+                                  </span>
                                 </span>
                               )}
                             </span>
@@ -1950,10 +2078,10 @@ export default function DashData({ onSignal = noopSignal }: Props) {
                 detailView === "configuration"
                   ? "configuration"
                   : detailView === "visualization"
-                  ? "visualization"
-                  : detailView === "publication"
-                    ? "publication"
-                    : "upload"
+                    ? "visualization"
+                    : detailView === "publication"
+                      ? "publication"
+                      : "upload"
               }
               onExit={resetToHome}
               action={action}
@@ -1964,7 +2092,9 @@ export default function DashData({ onSignal = noopSignal }: Props) {
           {isDetailPage &&
             (selectedDataset?.kind === "map" || isNewMapPage) && (
               <MapDataset
-                mapDatasetId={selectedDataset?.kind === "map" ? selectedDataset.id : null}
+                mapDatasetId={
+                  selectedDataset?.kind === "map" ? selectedDataset.id : null
+                }
                 ownerId={
                   selectedDataset?.user_id ||
                   searchParams.get("owner") ||
@@ -1975,10 +2105,10 @@ export default function DashData({ onSignal = noopSignal }: Props) {
                   action === "add" || detailView === "mapadd"
                     ? "mapadd"
                     : detailView === "mapdataset" ||
-                      detailView === "mapvisualization" ||
-                      detailView === "publication"
-                    ? detailView
-                    : "mapdataset"
+                        detailView === "mapvisualization" ||
+                        detailView === "publication"
+                      ? detailView
+                      : "mapdataset"
                 }
                 action={action}
                 saveData={saveData}
@@ -1988,11 +2118,14 @@ export default function DashData({ onSignal = noopSignal }: Props) {
                 onCreated={() => setDetailAction("list")}
               />
             )}
-          {isDetailPage && !selectedDataset && !isNewMapPage && datasetPages.length > 0 && (
-            <div className="w-full rounded-2xl border border-stone-200 bg-white p-4 text-center text-[2.8vw] text-gray-600 shadow-md md:text-[1.5vw] lg:text-sm">
-              Dataset tidak ditemukan.
-            </div>
-          )}
+          {isDetailPage &&
+            !selectedDataset &&
+            !isNewMapPage &&
+            datasetPages.length > 0 && (
+              <div className="w-full rounded-2xl border border-stone-200 bg-white p-4 text-center text-[2.8vw] text-gray-600 shadow-md md:text-[1.5vw] lg:text-sm">
+                Dataset tidak ditemukan.
+              </div>
+            )}
         </div>
       )}
 
@@ -2009,7 +2142,9 @@ export default function DashData({ onSignal = noopSignal }: Props) {
               <LeftChevron className="size-6" />
             </Button>
 
-            <p className="min-w-0 truncate px-2 text-center text-lg font-bold">{pageTitle}</p>
+            <p className="min-w-0 truncate px-2 text-center text-lg font-bold">
+              {pageTitle}
+            </p>
 
             <div className="hidden shrink-0 items-center justify-center md:flex">
               <div className="flex flex-row gap-1">
@@ -2028,10 +2163,10 @@ export default function DashData({ onSignal = noopSignal }: Props) {
 
                 {showOuterActionButtons && (
                   <div>
-                      <Button
-                        color={action === "delete" ? "red" : "green"}
-                        size="lg"
-                        textSize="sm"
+                    <Button
+                      color={action === "delete" ? "red" : "green"}
+                      size="lg"
+                      textSize="sm"
                       text={actionCountLabel}
                       link="none"
                       onClick={() => setSaveData((prev) => prev + 1)}
@@ -2043,12 +2178,17 @@ export default function DashData({ onSignal = noopSignal }: Props) {
           </div>
 
           <div className="flex min-h-0 w-full min-w-0 max-w-full flex-col gap-6 overflow-hidden mb-6">
-            {(mainPage === "add" || mainPage === "mapadd" || mainPage === "linkadd" || mainPage === "dashboard") && (
+            {(mainPage === "add" ||
+              mainPage === "mapadd" ||
+              mainPage === "linkadd" ||
+              mainPage === "dashboard") && (
               <div className="flex w-full flex-wrap gap-3">
                 <Button
                   variant={mainPage === "add" ? "outline" : "primary"}
                   size="md"
-                  onClick={() => setDatasetConfigAction("add", selectedActionOwnerId)}
+                  onClick={() =>
+                    setDatasetConfigAction("add", selectedActionOwnerId)
+                  }
                 >
                   Tabel
                 </Button>
@@ -2074,7 +2214,9 @@ export default function DashData({ onSignal = noopSignal }: Props) {
                     <Button
                       variant={mainPage === "dashboard" ? "outline" : "primary"}
                       size="md"
-                      onClick={() => router.push("/profile/data?action=dashboardadd")}
+                      onClick={() =>
+                        router.push("/profile/data?action=dashboardadd")
+                      }
                     >
                       Dashboard
                     </Button>
@@ -2154,51 +2296,63 @@ export default function DashData({ onSignal = noopSignal }: Props) {
             onClick={(e) => e.stopPropagation()}
             className={`${mobileActions.closing ? "bottom-menu-collapse" : "bottom-menu-expand"} fixed bottom-0 left-0 z-[1200] flex w-full flex-col items-center justify-center gap-3 rounded-t-2xl bg-stone-900 p-5`}
           >
-          <div className="flex w-full flex-col gap-2">
-            {selectedDataset?.kind !== "dashboard" && <button
-              className="w-full rounded-xl border-2 border-white py-2 text-md text-white"
-              onClick={handleDownloadCsv}
-            >
-              Download CSV
-            </button>}
-            {role === "admin" && (selectedDataset?.kind === "dataset" || selectedDataset?.kind === "dashboard") && (
-              <button
-                className="w-full rounded-xl border-2 border-white py-2 text-md text-white"
-                onClick={() => setDetailView("configuration")}
-              >
-                Pengaturan
-              </button>
-            )}
-          </div>
+            <div className="flex w-full flex-col gap-2">
+              {selectedDataset?.kind !== "dashboard" && (
+                <button
+                  className="w-full rounded-xl border-2 border-white py-2 text-md text-white"
+                  onClick={handleDownloadCsv}
+                >
+                  Download CSV
+                </button>
+              )}
+              {role === "admin" &&
+                (selectedDataset?.kind === "dataset" ||
+                  selectedDataset?.kind === "dashboard") && (
+                  <button
+                    className="w-full rounded-xl border-2 border-white py-2 text-md text-white"
+                    onClick={() => setDetailView("configuration")}
+                  >
+                    Pengaturan
+                  </button>
+                )}
+            </div>
 
-          <div className="flex gap-2 w-full">
-            {selectedDataset?.kind !== "dashboard" && datasetAccess.can_edit && <button
-              className="w-full bg-sky-800 rounded-xl border-2 border-white py-2 text-md text-white"
-              onClick={() => {
-                setDetailAction("edit");
-              }}
-            >
-              Edit
-            </button>}
+            <div className="flex gap-2 w-full">
+              {selectedDataset?.kind !== "dashboard" &&
+                datasetAccess.can_edit && (
+                  <button
+                    className="w-full bg-sky-800 rounded-xl border-2 border-white py-2 text-md text-white"
+                    onClick={() => {
+                      setDetailAction("edit");
+                    }}
+                  >
+                    Edit
+                  </button>
+                )}
 
-            {datasetAccess.can_add && <button
-              className="w-full bg-green-600 rounded-xl border-2 border-white py-2 text-md text-white"
-              onClick={() => {
-                setDetailAction("add");
-              }}
-            >
-              Tambah
-            </button>}
+              {datasetAccess.can_add && (
+                <button
+                  className="w-full bg-green-600 rounded-xl border-2 border-white py-2 text-md text-white"
+                  onClick={() => {
+                    setDetailAction("add");
+                  }}
+                >
+                  Tambah
+                </button>
+              )}
 
-            {selectedDataset?.kind !== "dashboard" && datasetAccess.can_delete && <button
-              className="w-full bg-red-600 rounded-xl border-2 border-white py-2 text-md text-white"
-              onClick={() => {
-                setDetailAction("delete");
-              }}
-            >
-              Hapus
-            </button>}
-          </div>
+              {selectedDataset?.kind !== "dashboard" &&
+                datasetAccess.can_delete && (
+                  <button
+                    className="w-full bg-red-600 rounded-xl border-2 border-white py-2 text-md text-white"
+                    onClick={() => {
+                      setDetailAction("delete");
+                    }}
+                  >
+                    Hapus
+                  </button>
+                )}
+            </div>
           </div>
         </div>
       )}
@@ -2227,7 +2381,7 @@ export default function DashData({ onSignal = noopSignal }: Props) {
             Batal
           </button>
 
-          {((mainPage === "linkadd") ||
+          {(mainPage === "linkadd" ||
             (isAddMode && addDataReady) ||
             (!isAddMode &&
               (action === "edit" || (action === "add" && addDataReady)))) && (
