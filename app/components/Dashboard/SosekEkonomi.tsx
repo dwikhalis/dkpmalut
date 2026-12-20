@@ -37,7 +37,6 @@ type EkonomiRow = {
   Pendapatan?: number | string | null;
   Pengeluaran?: number | string | null;
   "Net income"?: number | string | null;
-  "Kualitas hidup"?: number | string | null;
 };
 
 const normalizeYear = (value: number | string | null | undefined) =>
@@ -125,12 +124,6 @@ export default function SosekEkonomi() {
   );
 
   const years = chartRows.map((row) => normalizeYear(row.Tahun));
-  const qualityRows = chartRows.filter(
-    (row) =>
-      normalizeYear(row.Tahun) !== "2016" &&
-      Number(row["Kualitas hidup"] ?? 0) !== 0,
-  );
-  const qualityYears = qualityRows.map((row) => normalizeYear(row.Tahun));
 
   const moneyOptions: ChartOptions<"line"> = {
     plugins: {
@@ -183,62 +176,6 @@ export default function SosekEkonomi() {
     })),
   };
 
-  const qualityOptions: ChartOptions<"bar"> = {
-    plugins: {
-      legend: { display: false },
-      datalabels: {
-        display: true,
-        anchor: "end",
-        align: "top",
-        formatter: (value: unknown) => `${Number(value).toFixed(0)}%`,
-      },
-      tooltip: {
-        callbacks: {
-          label: (context) =>
-            `${context.dataset.label}: ${Number(context.parsed.y).toFixed(0)}%`,
-        },
-      },
-    },
-    scales: {
-      x: {
-        title: {
-          display: true,
-          text: "Tahun",
-          font: { size: 16, weight: "bold" },
-        },
-        ticks: { font: { size: 14 } },
-      },
-      y: {
-        beginAtZero: true,
-        max: 100,
-        title: {
-          display: true,
-          text: "Persentase",
-          font: { size: 16, weight: "bold" },
-        },
-        ticks: {
-          font: { size: 14 },
-          callback: (value) => `${value}%`,
-        },
-      },
-    },
-  };
-
-  const qualityData = {
-    labels: qualityYears,
-    datasets: [
-      {
-        label: "Kualitas hidup",
-        data: qualityRows.map(
-          (row) => Number(row["Kualitas hidup"] ?? 0) * 100,
-        ),
-        backgroundColor: "#075985",
-        borderColor: "#075985",
-        borderRadius: 4,
-      },
-    ],
-  };
-
   return (
     <DataDashboard
       group="Sosial Ekonomi"
@@ -278,21 +215,6 @@ export default function SosekEkonomi() {
               ...MONEY_COLUMNS.map((column) =>
                 rupiahFormatter.format(Number(row[column] ?? 0)),
               ),
-            ])}
-          />
-          <DataChart
-            title={"Kualitas Hidup (%)"}
-            type="bar"
-            height={420}
-            className="mt-8"
-            data={qualityData}
-            options={qualityOptions}
-          />
-          <ChartDataTable
-            columns={["Tahun", "Kualitas Hidup (%)"]}
-            rows={qualityRows.map((row) => [
-              normalizeYear(row.Tahun),
-              `${(Number(row["Kualitas hidup"] ?? 0) * 100).toFixed(0)}%`,
             ])}
           />
         </>

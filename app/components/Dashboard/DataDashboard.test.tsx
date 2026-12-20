@@ -129,7 +129,7 @@ describe("DashDataNew", () => {
     ["Produksi", "perikanan-budidaya-produksi", 1],
     ["Pekerjaan", "sosek-pekerjaan", 1],
     ["KAP", "sosek-kap", 2],
-    ["Ekonomi", "sosek-ekonomi", 2],
+    ["Ekonomi", "sosek-ekonomi", 1],
   ] as const)(
     "renders public %s charts and expandable tables without a profile",
     async (page, name, count) => {
@@ -158,6 +158,14 @@ describe("DashDataNew", () => {
       }
       for (const button of buttons) fireEvent.click(button);
       expect(screen.getAllByRole("table")).toHaveLength(count);
+      if (page === "Ekonomi") {
+        expect(screen.getByRole("img").getAttribute("aria-label")).toBe(
+          "Pendapatan, Pengeluaran, dan Net Income",
+        );
+        expect(
+          screen.getAllByRole("columnheader").map((cell) => cell.textContent),
+        ).toEqual(["Tahun", "Pendapatan", "Pengeluaran", "Net income"]);
+      }
       resize(700);
       expect(screen.getAllByRole("img")[0].parentElement?.style.height).toBe(
         "380px",
