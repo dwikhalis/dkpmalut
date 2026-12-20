@@ -1,5 +1,18 @@
 export const explorerBase = "/datanew/";
 
+export const ekologi = {
+  Lamun: "ekologi-lamun",
+  Mangrove: "ekologi-mangrove",
+  "Terumbu Karang": "ekologi-terumbu-karang",
+};
+export type Ecosystem = keyof typeof ekologi;
+
+export function ecologyUrl(ecosystem: Ecosystem, kkpd: string) {
+  return (
+    explorerBase + ekologi[ecosystem] + "?kkpd=" + encodeURIComponent(kkpd)
+  );
+}
+
 export const kakap = {
   Catch: "perikanan-kakap-catch",
   CPUE: "perikanan-kakap-cpue",

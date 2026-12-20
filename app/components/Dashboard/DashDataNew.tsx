@@ -8,56 +8,82 @@ import {
   kakap,
   sosek,
   explorerBase,
+  ecologyUrl,
+  ekologi,
+  type Ecosystem,
 } from "@/app/datanew/routes";
 import AccordionToggleIcon from "../AccordionToggleIcon";
 import { supabase } from "@/lib/supabase/supabaseClient";
 
 type CategoryId = "perikanan" | "social-ekonomi" | "ekologi";
 
-const categories: Array<{
-  id: CategoryId;
-  number: string;
-  title: string;
-  subcategories: Array<{
-    number: string;
-    title: string;
-    items: Array<{ number: string; title: string }>;
-  }>;
-}> = [
-  {
-    id: "perikanan",
-    number: "1",
-    title: "Perikanan",
-    subcategories: [],
-  },
-  {
-    id: "social-ekonomi",
-    number: "2",
-    title: "Sosial Ekonomi",
-    subcategories: [],
-  },
-  {
-    id: "ekologi",
-    number: "3",
-    title: "Ekologi",
-    subcategories: [
-      {
-        number: "3.1",
-        title: "Mare",
-        items: [
-          { number: "3.1.1", title: "Mangrove" },
-          { number: "3.1.2", title: "Terumbu Karang" },
-          { number: "3.1.3", title: "Lamun" },
-        ],
-      },
-    ],
-  },
+const categories: { id: CategoryId; title: string }[] = [
+  { id: "perikanan", title: "Perikanan" },
+  { id: "social-ekonomi", title: "Sosial Ekonomi" },
+  { id: "ekologi", title: "Ekologi" },
 ];
+
+function KkpdPanel({
+  title,
+  regions,
+  selected,
+  onChange,
+  children,
+}: {
+  title: string;
+  regions: { label: string; value: string }[];
+  selected: string;
+  onChange: (region: string) => void;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="rounded-lg border border-stone-200 bg-white shadow-sm">
+      <button
+        type="button"
+        onClick={() => setOpen((current) => !current)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2 rounded-t-lg border-b border-stone-200 bg-stone-50 px-3 py-2 text-left"
+      >
+        <span className="min-w-0 flex-1 text-sm font-semibold text-stone-950">
+          {title}
+        </span>
+        <AccordionToggleIcon open={open} size="sm" />
+      </button>
+      {open && (
+        <div className="space-y-3 p-2 sm:p-3">
+          <label className="flex flex-col gap-1 text-xs font-medium sm:flex-row sm:items-center sm:gap-2 text-stone-700">
+            KKPD
+            <select
+              value={selected}
+              disabled={!regions.length}
+              onChange={(event) => onChange(event.target.value)}
+              className="min-w-0 flex-1 text-sm text-stone-950"
+            >
+              {regions.map(({ label, value }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="space-y-1 [&_button]:flex [&_button]:w-full [&_button]:items-center [&_button]:justify-between [&_button]:gap-2 [&_button]:rounded-md [&_button]:border-l-2 [&_button]:border-sky-700 [&_button]:bg-stone-50 [&_button]:px-3 [&_button]:py-2 [&_button]:text-left [&_button]:text-sm [&_button]:text-stone-800 [&_button]:shadow-sm [&_button:enabled:hover]:bg-sky-50 [&_button:disabled]:cursor-not-allowed [&_button:disabled]:border-stone-300 [&_button:disabled]:text-stone-500">
+            {children}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function DashDataNew() {
   const router = useRouter();
   const [openCategory, setOpenCategory] = useState<CategoryId | null>(null);
-  const [openSubcategory, setOpenSubcategory] = useState<string | null>(null);
+  const [ecologyRegions, setEcologyRegions] = useState<
+    { label: string; value: string }[]
+  >([]);
+  const [ecologyKkpd, setEcologyKkpd] = useState("");
+  const [ecologyError, setEcologyError] = useState(false);
   const [sosEkKkpds, setSosEkKkpds] = useState<string[]>([]);
   const [selectedSosEkKkpd, setSelectedSosEkKkpd] = useState("");
   const [perikananSubwpps, setPerikananSubwpps] = useState<string[]>([]);
@@ -65,7 +91,28 @@ export default function DashDataNew() {
   const [openPerikananCommodity, setOpenPerikananCommodity] = useState("");
   const [openApdesk, setOpenApdesk] = useState(false);
   const [openBudidaya, setOpenBudidaya] = useState(false);
-  const [openSosekKkpd, setOpenSosekKkpd] = useState(false);
+
+  useEffect(() => {
+    if (openCategory !== "ekologi" || ecologyRegions.length) return;
+    const controller = new AbortController();
+    async function loadRegions() {
+      setEcologyError(false);
+      try {
+        const response = await fetch("/api/ekologi/kkpd", {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("KKPD");
+        const options = await response.json();
+        if (!options.length) throw new Error("KKPD");
+        setEcologyRegions(options);
+        setEcologyKkpd(options[0].value);
+      } catch {
+        if (!controller.signal.aborted) setEcologyError(true);
+      }
+    }
+    void loadRegions();
+    return () => controller.abort();
+  }, [openCategory, ecologyRegions.length]);
 
   useEffect(() => {
     let active = true;
@@ -125,12 +172,10 @@ export default function DashDataNew() {
   const toggleCategory = (id: CategoryId) => {
     if (openCategory === id) {
       setOpenCategory(null);
-      setOpenSubcategory(null);
       return;
     }
 
     setOpenCategory(id);
-    setOpenSubcategory(null);
   };
 
   return (
@@ -308,107 +353,59 @@ export default function DashDataNew() {
                         </div>
                       </div>
                     ) : category.id === "social-ekonomi" ? (
-                      <div className="rounded-lg border border-stone-200 bg-white shadow-sm">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOpenSosekKkpd((current) => !current)
-                          }
-                          aria-expanded={openSosekKkpd}
-                          className="flex w-full items-center gap-2 rounded-t-lg border-b border-stone-200 bg-stone-50 px-3 py-2 text-left"
-                        >
-                          <span className="min-w-0 flex-1 text-sm font-semibold text-stone-950">
-                            Data Sosek Dalam KKPD
-                          </span>
-                          <AccordionToggleIcon open={openSosekKkpd} size="sm" />
-                        </button>
-                        {openSosekKkpd && (
-                          <div className="space-y-3 p-2 sm:p-3">
-                            <label className="flex flex-col gap-1 text-xs font-medium sm:flex-row sm:items-center sm:gap-2 text-stone-700">
-                              KKPD
-                              <select
-                                value={selectedSosEkKkpd}
-                                onChange={(event) =>
-                                  setSelectedSosEkKkpd(event.target.value)
-                                }
-                                className="min-w-0 flex-1 rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-950"
-                              >
-                                {sosEkKkpds.map((kkpd) => (
-                                  <option key={kkpd} value={kkpd}>
-                                    {kkpd}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                            <div className="space-y-1">
-                              {Object.entries(sosek).map(
-                                ([label, routeName]) => (
-                                  <button
-                                    key={routeName}
-                                    type="button"
-                                    onClick={() =>
-                                      router.push(
-                                        explorerBase +
-                                          routeName +
-                                          "?kkpd=" +
-                                          encodeURIComponent(selectedSosEkKkpd),
-                                      )
-                                    }
-                                    className="block w-full rounded-md border-l-2 border-sky-700 bg-stone-50 px-3 py-2 text-left text-sm text-stone-800 shadow-sm hover:bg-sky-50"
-                                  >
-                                    {label}
-                                  </button>
-                                ),
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      category.subcategories.map((subcategory) => {
-                        const subcategoryKey = `${category.id}:${subcategory.number}`;
-                        const isSubcategoryOpen =
-                          openSubcategory === subcategoryKey;
-
-                        return (
-                          <div
-                            key={subcategoryKey}
-                            className="rounded-lg border border-stone-200 bg-stone-50 p-2"
+                      <KkpdPanel
+                        title="Data Sosek Dalam KKPD"
+                        regions={sosEkKkpds.map((value) => ({
+                          value,
+                          label: value,
+                        }))}
+                        selected={selectedSosEkKkpd}
+                        onChange={setSelectedSosEkKkpd}
+                      >
+                        {Object.entries(sosek).map(([label, routeName]) => (
+                          <button
+                            key={routeName}
+                            type="button"
+                            onClick={() =>
+                              router.push(
+                                explorerBase +
+                                  routeName +
+                                  "?kkpd=" +
+                                  encodeURIComponent(selectedSosEkKkpd),
+                              )
+                            }
                           >
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setOpenSubcategory(
-                                  isSubcategoryOpen ? null : subcategoryKey,
-                                )
-                              }
-                              aria-expanded={isSubcategoryOpen}
-                              className="flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm font-semibold text-stone-900 hover:bg-stone-100"
-                            >
-                              <span>{subcategory.title}</span>
-                              <AccordionToggleIcon
-                                open={isSubcategoryOpen}
-                                size="sm"
-                              />
-                            </button>
-
-                            {isSubcategoryOpen && (
-                              <div className="mt-2 space-y-1 pl-3">
-                                {subcategory.items.map((item) => (
-                                  <button
-                                    key={item.number}
-                                    type="button"
-                                    onClick={() => {}}
-                                    className="block w-full rounded-md border-l-2 border-sky-700 bg-white px-3 py-2 text-left text-sm text-stone-800 shadow-sm hover:bg-sky-50"
-                                  >
-                                    {item.title}
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })
+                            {label}
+                          </button>
+                        ))}
+                      </KkpdPanel>
+                    ) : (
+                      <KkpdPanel
+                        title="Data Ekologi KKPD"
+                        regions={ecologyRegions}
+                        selected={ecologyKkpd}
+                        onChange={setEcologyKkpd}
+                      >
+                        {!ecologyRegions.length && (
+                          <p role="status" className="text-xs text-stone-600">
+                            {ecologyError
+                              ? "Gagal memuat KKPD. Buka kembali Ekologi untuk mencoba lagi."
+                              : "Memuat KKPD…"}
+                          </p>
+                        )}
+                        {(Object.keys(ekologi) as Ecosystem[]).map((page) => (
+                          <button
+                            type="button"
+                            key={page}
+                            disabled={!ecologyKkpd}
+                            onClick={() =>
+                              router.push(ecologyUrl(page, ecologyKkpd))
+                            }
+                          >
+                            {page}
+                          </button>
+                        ))}
+                      </KkpdPanel>
                     )}
                   </div>
                 )}

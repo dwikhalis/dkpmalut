@@ -201,6 +201,39 @@ describe("DashDataNew", () => {
     expect(router.push).toHaveBeenCalledWith("/datanew/sosek-kap?kkpd=Gurici");
   });
 
+  it("opens all three ecology pages for the selected MPA", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json([
+          { label: "Guraici", value: "Kepulauan Guraici" },
+          { label: "Morotai", value: "Pulau Rao - Tanjung Dehegila" },
+        ]),
+      ),
+    );
+    render(<DataExplorerPage />);
+    fireEvent.click(screen.getByText("Ekologi"));
+    fireEvent.click(screen.getByText("Data Ekologi KKPD"));
+    const option = (await screen.findByRole("option", {
+      name: "Morotai",
+    })) as HTMLOptionElement;
+    fireEvent.change(screen.getByLabelText("KKPD"), {
+      target: { value: option.value },
+    });
+    fireEvent.click(screen.getByText("Lamun"));
+    expect(router.push).toHaveBeenCalledWith(
+      "/datanew/ekologi-lamun?kkpd=Pulau%20Rao%20-%20Tanjung%20Dehegila",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Mangrove" }));
+    expect(router.push).toHaveBeenLastCalledWith(
+      "/datanew/ekologi-mangrove?kkpd=Pulau%20Rao%20-%20Tanjung%20Dehegila",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Terumbu Karang" }));
+    expect(router.push).toHaveBeenLastCalledWith(
+      "/datanew/ekologi-terumbu-karang?kkpd=Pulau%20Rao%20-%20Tanjung%20Dehegila",
+    );
+  });
+
   it("uses public URLs for all three fisheries groups", async () => {
     render(<DataExplorerPage />);
     fireEvent.click(screen.getByText("Perikanan"));

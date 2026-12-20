@@ -1,0 +1,312 @@
+// @vitest-environment dom
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import L from "leaflet";
+import { getEcologyRegion } from "@/lib/ekologi/regions";
+import { areaStyles, selectionColor, featureValues } from "./ekologiDisplay";
+import EkologiDashboard from "./EkologiDashboard";
+
+const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("leaflet/dist/leaflet.css", () => ({}));
+vi.mock("next/dynamic", async () => {
+  const { default: EkologiMap } = await import("./EkologiMap");
+  return { default: () => EkologiMap };
+});
+
+beforeEach(() => {
+  // jsdom has no layout engine. Give Leaflet a phone-sized viewport.
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(284);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(336);
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(284);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(336);
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+it.each(["Lamun", "Mangrove", "Terumbu Karang"] as const)(
+  "matches the %s legend and restores the outline after selection",
+  (ecosystem) => {
+    const data = getEcologyRegion(ecosystem, "Pulau Mare");
+    const { container } = render(
+      <EkologiDashboard {...data} offline={false} />,
+    );
+    const style = areaStyles[ecosystem];
+    const legend = screen.getByText(style.label).querySelector("rect")!;
+    const polygon = container.querySelector("path.leaflet-interactive")!;
+    for (const element of [legend, polygon]) {
+      expect(element.getAttribute("fill")).toBe(style.fill);
+      expect(element.getAttribute("stroke")).toBe(style.stroke);
+    }
+    fireEvent.click(screen.getAllByRole("radio")[0]);
+    expect(polygon.getAttribute("stroke")).toBe(selectionColor);
+    expect(polygon.getAttribute("fill")).toBe(style.fill);
+    fireEvent.click(screen.getByText("Lihat semua"));
+    expect(polygon.getAttribute("stroke")).toBe(style.stroke);
+  },
+);
+
+it("uses the mapped MPA names and keeps survey and map years separate", () => {
+  const lamunRegions = getEcologyRegion("Lamun").regions;
+  expect(lamunRegions).toHaveLength(6);
+  const all = lamunRegions.flatMap(({ value }) => {
+    const { features } = getEcologyRegion("Lamun", value);
+    expect(features.every((f) => f.properties.MPA === value)).toBe(true);
+    return features;
+  });
+  expect(all).toHaveLength(236);
+  expect(
+    getEcologyRegion("Lamun", "Pulau Makian & Moti").features[0].properties
+      .Tahun,
+  ).toBe("—");
+  expect(
+    getEcologyRegion("Lamun", "Pulau Mare").features[0].properties.Tahun,
+  ).toBe("2024");
+});
+
+it("keeps the survey-only KKPD separate from the map-only KKPD", () => {
+  const kkpd = "Patani-Bicoli dan Pulau Sayafi";
+  const stats = {
+    KKPD: kkpd,
+    region: { name: "Patani Sayafi" },
+    Tahun: "2022",
+    Luas: 1286.5,
+    "Jumlah Jenis": null,
+    Tutupan: null,
+    Kondisi: null,
+  };
+  const surveyOnly = getEcologyRegion("Lamun", kkpd, [stats]);
+  render(<EkologiDashboard {...surveyOnly} offline={false} />);
+  expect(screen.getByRole("heading", { name: "Ekologi" })).toBeTruthy();
+  expect(screen.getAllByRole("combobox")).toEqual([
+    screen.getByLabelText("KKPD"),
+    screen.getByLabelText("Visualisasi"),
+  ]);
+  expect(screen.getByDisplayValue("Patani Sayafi")).toHaveProperty(
+    "value",
+    kkpd,
+  );
+  const pages = screen.getByLabelText("Visualisasi") as HTMLSelectElement;
+  expect(Array.from(pages.options, (option) => option.value)).toEqual([
+    "Lamun",
+    "Mangrove",
+    "Terumbu Karang",
+  ]);
+  fireEvent.change(pages, { target: { value: "Mangrove" } });
+  expect(router.push).toHaveBeenCalledWith(
+    "/datanew/ekologi-mangrove?kkpd=Patani-Bicoli%20dan%20Pulau%20Sayafi",
+  );
+  expect(screen.getByText("1.286,5")).toBeTruthy();
+  expect(
+    screen.getByText(/Peta dan tabel area lamun belum tersedia/),
+  ).toBeTruthy();
+  expect(screen.queryByRole("table")).toBeNull();
+  const mapOnly = getEcologyRegion("Lamun", "Kepulauan Sula", [stats]);
+  expect(mapOnly.stats).toBeNull();
+  expect(mapOnly.features).toHaveLength(37);
+});
+
+it("shows only the two reef statistics and opens the selected KKPD's MERMAID map in a new tab", () => {
+  const kkpd = "Pulau Mare";
+  const link =
+    "https://explore.datamermaid.org/?lat=0.5764&lng=127.392&zoom=13";
+  const data = getEcologyRegion("Terumbu Karang", kkpd, [
+    {
+      KKPD: "Kepulauan Sula",
+      Tahun: null,
+      Luas: null,
+      Link: "https://explore.datamermaid.org/?lat=-2",
+    },
+    {
+      KKPD: kkpd,
+      region: { name: "Mare" },
+      Tahun: "2024",
+      Luas: 117.47,
+      Link: link,
+    },
+  ]);
+  const all = data.regions.flatMap(
+    ({ value }) => getEcologyRegion("Terumbu Karang", value).features,
+  );
+  expect(all).toHaveLength(549);
+  expect(all.every((f) => Number.isFinite(f.properties.Luas))).toBe(true);
+  const { container } = render(<EkologiDashboard {...data} offline={false} />);
+  expect(screen.getByDisplayValue("Mare")).toHaveProperty("value", kkpd);
+  expect(screen.getByDisplayValue("Terumbu Karang")).toBeTruthy();
+  expect(
+    [...container.querySelectorAll("dl dd")].map((node) => node.textContent),
+  ).toEqual(["2024", "117,47"]);
+  const card = screen.getByRole("link", { name: /MERMAID/ });
+  expect(card.getAttribute("href")).toBe(link);
+  expect(card.getAttribute("target")).toBe("_blank");
+  expect(card.getAttribute("rel")).toContain("noopener");
+  expect(card.querySelector("img")?.getAttribute("src")).toBe(
+    "/assets/mermaid_logo.svg",
+  );
+  expect(screen.getAllByRole("radio")).toHaveLength(11);
+  fireEvent.change(screen.getByLabelText("KKPD"), {
+    target: { value: "Kepulauan Sula" },
+  });
+  expect(router.replace).toHaveBeenCalledWith(
+    "/datanew/ekologi-terumbu-karang?kkpd=Kepulauan%20Sula",
+    { scroll: false },
+  );
+});
+
+it.each([null, "https://example.org/"])(
+  "shows an unavailable reef card for link %s",
+  (Link) => {
+    const kkpd = "Patani-Bicoli dan Pulau Sayafi";
+    const data = getEcologyRegion("Terumbu Karang", kkpd, [
+      { KKPD: kkpd, Tahun: "2022", Luas: 2270.82, Link },
+    ]);
+    render(<EkologiDashboard {...data} offline={false} />);
+    expect(screen.queryByRole("link", { name: /MERMAID/ })).toBeNull();
+    expect(screen.getByText("Belum tersedia")).toBeTruthy();
+    expect(screen.getByText("2.270,82")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+  },
+);
+
+it("matches Mangrove polygons to the survey KKPD and uses LuasKws", () => {
+  const kkpd = "Pulau Makian & Moti";
+  const data = getEcologyRegion("Mangrove", kkpd, [
+    {
+      KKPD: kkpd,
+      region: { name: "Makian Moti" },
+      Tahun: "2026",
+      Luas: 0.05,
+      "Jumlah Jenis": 7,
+      Tutupan: 0.8554,
+      Kerapatan: 566.67,
+      Kondisi: "Baik/Jarang",
+    },
+  ]);
+  expect(data.regions).toHaveLength(6);
+  const all = data.regions.flatMap(
+    ({ value }) => getEcologyRegion("Mangrove", value).features,
+  );
+  expect(all).toHaveLength(275);
+  expect(all.every((f) => Number.isFinite(f.properties.Luas))).toBe(true);
+  expect(data.features).toHaveLength(2);
+  expect(featureValues(data.features[0])).toEqual([
+    "Pulau Makian & Pulau Moti",
+    "0,0046",
+    "Sentinel 2",
+    "2024",
+  ]);
+  const { container } = render(<EkologiDashboard {...data} offline={false} />);
+  expect(screen.getByDisplayValue("Makian Moti")).toHaveProperty("value", kkpd);
+  expect(screen.getByDisplayValue("Mangrove")).toBeTruthy();
+  expect(
+    [...container.querySelectorAll("dl dd")].map((node) => node.textContent),
+  ).toEqual(["2026", "0,05", "7", "85,54%", "566,67", "Baik/Jarang"]);
+  const radios = screen.getAllByRole("radio");
+  expect(radios).toHaveLength(2);
+  fireEvent.click(radios[0]);
+  expect(
+    container.querySelector(".leaflet-popup-content")?.textContent,
+  ).toContain("0,0046");
+  fireEvent.change(screen.getByLabelText("KKPD"), {
+    target: { value: "Pulau Mare" },
+  });
+  expect(router.replace).toHaveBeenCalledWith(
+    "/datanew/ekologi-mangrove?kkpd=Pulau%20Mare",
+    { scroll: false },
+  );
+  fireEvent.change(screen.getByLabelText("Visualisasi"), {
+    target: { value: "Lamun" },
+  });
+  expect(router.push).toHaveBeenCalledWith(
+    "/datanew/ekologi-lamun?kkpd=Pulau%20Makian%20%26%20Moti",
+  );
+});
+
+it("links Leaflet hover, click, table selection and the KKPD overview", async () => {
+  const data = getEcologyRegion("Lamun", "Pulau Mare");
+  const fit = vi.spyOn(L.Map.prototype, "fitBounds");
+  const { container } = render(
+    <EkologiDashboard
+      {...data}
+      stats={{
+        KKPD: data.kkpd,
+        Tahun: "2025",
+        Luas: 46.63,
+        "Jumlah Jenis": 9,
+        Tutupan: 0.3427,
+        Kondisi: "Kurang Kaya",
+      }}
+      offline={false}
+    />,
+  );
+  expect(screen.getByText("34,27%")).toBeTruthy();
+  const year = screen.getByText("Tahun Survey", { selector: "dt" });
+  expect(year.nextElementSibling?.textContent).toBe("2025");
+  expect(container.querySelectorAll("dl dd")).toHaveLength(5);
+  const radios = screen.getAllByRole("radio") as HTMLInputElement[];
+  expect(radios).toHaveLength(7);
+  await waitFor(() =>
+    expect(container.querySelectorAll("path.leaflet-interactive")).toHaveLength(
+      7,
+    ),
+  );
+  const paths = container.querySelectorAll("path.leaflet-interactive");
+  const last = paths[6];
+  const map = fit.mock.contexts[0];
+  const zoom = map.getZoom();
+  const mouse = { clientX: 140, clientY: 160 };
+  fireEvent.mouseOver(last, mouse);
+  const tooltip = container.querySelector(".leaflet-tooltip");
+  for (const value of featureValues(data.features[6]))
+    expect(tooltip?.textContent).toContain(value);
+  fireEvent.mouseOut(last, mouse);
+  expect(container.querySelector(".leaflet-tooltip")).toBeNull();
+  const row = radios[6].closest("tr")!;
+  vi.spyOn(row, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 550, 284, 44),
+  );
+  fireEvent.click(last, mouse);
+  fireEvent.mouseOut(last, mouse);
+  expect(
+    container.querySelector(".leaflet-popup-content")?.textContent,
+  ).toContain("Sentinel 2");
+  expect(last.getAttribute("stroke")).toBe(selectionColor);
+  expect(radios[6].checked).toBe(true);
+  expect(row.style.backgroundColor).toBe("rgb(56, 213, 255)");
+  expect(screen.getByLabelText("Tabel area lamun").scrollTop).toBeGreaterThan(
+    0,
+  );
+  fireEvent.click(radios[0]);
+  expect(paths[0].getAttribute("stroke")).toBe(selectionColor);
+  expect(last.getAttribute("stroke")).not.toBe(selectionColor);
+  expect(map.getZoom()).toBeGreaterThan(zoom);
+  expect(
+    container.querySelector(".leaflet-popup-content")?.textContent,
+  ).toContain(featureValues(data.features[0])[1]);
+  fireEvent.click(screen.getByText("Lihat semua"));
+  expect(map.getZoom()).toBe(zoom);
+  expect(container.querySelector(".leaflet-popup")).toBeNull();
+  expect(radios.some((input) => input.checked)).toBe(false);
+  fireEvent.change(screen.getByLabelText("KKPD"), {
+    target: { value: "Pulau Makian & Moti" },
+  });
+  expect(router.replace).toHaveBeenCalledWith(
+    "/datanew/ekologi-lamun?kkpd=Pulau%20Makian%20%26%20Moti",
+    { scroll: false },
+  );
+});

@@ -7,6 +7,7 @@ import { LeftChevron } from "@/public/icons/iconSets";
 import {
   apdesk,
   budidaya,
+  ekologi,
   kakap,
   sosek,
   explorerBase,
@@ -22,16 +23,19 @@ const pages = {
   "Tangkap Apdesk": apdesk,
   Budidaya: budidaya,
   "Sosial Ekonomi": sosek,
+  Ekologi: ekologi,
 };
 
 type Region = {
   region: string;
-  regions: string[];
+  regions: (string | { label: string; value: string })[];
+  regionPending?: boolean;
   onRegion: (value: string) => void;
 };
 type Navigation =
   | ({ group: "Kakap Kerapu"; page: keyof typeof kakap } & Region)
   | ({ group: "Sosial Ekonomi"; page: keyof typeof sosek } & Region)
+  | ({ group: "Ekologi"; page: keyof typeof ekologi } & Region)
   | { group: "Budidaya"; page: keyof typeof budidaya }
   | {
       group: "Tangkap Apdesk";
@@ -39,9 +43,10 @@ type Navigation =
       onLanding: (value: keyof typeof apdesk) => void;
     };
 
-function DataDashboardHeader(props: Navigation) {
+function DataDashboardControls(props: Navigation) {
   const router = useRouter();
-  const social = props.group === "Sosial Ekonomi";
+  const usesKkpd =
+    props.group === "Sosial Ekonomi" || props.group === "Ekologi";
   const routes: Record<string, string> = pages[props.group];
 
   function changePage(value: string) {
@@ -53,7 +58,7 @@ function DataDashboardHeader(props: Navigation) {
     } else if ("region" in props) {
       router.push(
         url +
-          (social ? "?kkpd=" : "?subwpp=") +
+          (usesKkpd ? "?kkpd=" : "?subwpp=") +
           encodeURIComponent(props.region),
       );
     } else {
@@ -62,75 +67,69 @@ function DataDashboardHeader(props: Navigation) {
   }
 
   return (
-    <header className="mb-4 flex min-w-0 flex-col gap-3 border-b border-stone-200 pb-4 lg:mb-5 lg:flex-row lg:flex-wrap lg:items-center lg:border-0 lg:pb-0">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => router.push("/#data-explorer")}
-          aria-label="Kembali ke Data"
-          className="grid size-11 shrink-0 place-items-center rounded-lg border border-sky-800 bg-white text-sky-900 hover:bg-sky-50 lg:h-10"
+    <div className="grid min-w-0 gap-2 min-[480px]:grid-cols-2 md:grid-flow-col md:auto-cols-fr md:grid-cols-none lg:flex lg:flex-wrap lg:items-center lg:before:content-['–'] lg:[&>label+label]:before:content-['–'] [&>label]:flex [&>label]:min-w-0 [&>label]:flex-col [&>label]:gap-1 [&>label]:text-xs [&>label]:font-medium [&>label]:text-stone-700 lg:[&>label]:flex-row lg:[&>label]:items-center lg:[&>label]:gap-2 lg:[&_span]:sr-only">
+      {!usesKkpd && (
+        <label
+          className={
+            props.group === "Kakap Kerapu"
+              ? "min-[480px]:col-span-2 md:col-auto"
+              : ""
+          }
         >
-          <LeftChevron className="size-5" />
-        </button>
-        <h1 className="text-base font-semibold text-stone-950 min-[360px]:text-lg lg:text-xl">
-          {social ? "Sosial Ekonomi" : "Perikanan"}
-        </h1>
-      </div>
-      <div className="grid min-w-0 gap-2 min-[480px]:grid-cols-2 md:grid-flow-col md:auto-cols-fr md:grid-cols-none lg:flex lg:flex-wrap lg:items-center lg:before:content-['–'] lg:[&>label+label]:before:content-['–'] [&>label]:flex [&>label]:min-w-0 [&>label]:flex-col [&>label]:gap-1 [&>label]:text-xs [&>label]:font-medium [&>label]:text-stone-700 lg:[&>label]:flex-row lg:[&>label]:items-center lg:[&>label]:gap-2 lg:[&_span]:sr-only">
-        {!social && (
-          <label
-            className={
-              props.group === "Kakap Kerapu"
-                ? "min-[480px]:col-span-2 md:col-auto"
-                : ""
+          <span>Dataset Perikanan</span>
+          <select
+            value={props.group}
+            onChange={(event) =>
+              router.push(
+                explorerBase +
+                  fisheries[event.target.value as keyof typeof fisheries],
+              )
             }
           >
-            <span>Dataset Perikanan</span>
-            <select
-              value={props.group}
-              onChange={(event) =>
-                router.push(
-                  explorerBase +
-                    fisheries[event.target.value as keyof typeof fisheries],
-                )
-              }
-            >
-              {Object.keys(fisheries).map((label) => (
-                <option key={label}>{label}</option>
-              ))}
-            </select>
-          </label>
-        )}
-        {"region" in props && (
-          <label>
-            <span>{social ? "KKPD" : "Subwpp"}</span>
-            <select
-              value={props.region}
-              onChange={(event) => props.onRegion(event.target.value)}
-            >
-              {props.regions.map((label) => (
-                <option key={label}>{label}</option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label>
-          <span>
-            {props.group === "Tangkap Apdesk"
-              ? "Lokasi pendaratan"
-              : "Visualisasi"}
-          </span>
-          <select
-            value={props.page}
-            onChange={(event) => changePage(event.target.value)}
-          >
-            {Object.keys(routes).map((label) => (
+            {Object.keys(fisheries).map((label) => (
               <option key={label}>{label}</option>
             ))}
           </select>
         </label>
-      </div>
-    </header>
+      )}
+      {"region" in props && (
+        <label>
+          <span>{usesKkpd ? "KKPD" : "Subwpp"}</span>
+          <select
+            value={props.region}
+            disabled={props.regionPending}
+            onChange={(event) => props.onRegion(event.target.value)}
+          >
+            {props.regions.map((region) => {
+              const { label, value } =
+                typeof region === "string"
+                  ? { label: region, value: region }
+                  : region;
+              return (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              );
+            })}
+          </select>
+        </label>
+      )}
+      <label>
+        <span>
+          {props.group === "Tangkap Apdesk"
+            ? "Lokasi pendaratan"
+            : "Visualisasi"}
+        </span>
+        <select
+          value={props.page}
+          onChange={(event) => changePage(event.target.value)}
+        >
+          {Object.keys(routes).map((label) => (
+            <option key={label}>{label}</option>
+          ))}
+        </select>
+      </label>
+    </div>
   );
 }
 
@@ -138,12 +137,29 @@ export function DataDashboard({
   children,
   ...navigation
 }: Navigation & { children: ReactNode }) {
+  const router = useRouter();
+  const title = navigation.group in fisheries ? "Perikanan" : navigation.group;
   return (
     <section
       data-explorer
       className="min-w-0 w-full rounded-xl border border-stone-200 bg-white p-2 shadow-md min-[360px]:p-3 sm:rounded-2xl sm:p-4 lg:p-6"
     >
-      <DataDashboardHeader {...navigation} />
+      <header className="mb-4 flex min-w-0 flex-col gap-3 border-b border-stone-200 pb-4 lg:mb-5 lg:flex-row lg:flex-wrap lg:items-center lg:border-0 lg:pb-0">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => router.push("/#data-explorer")}
+            aria-label="Kembali ke Data"
+            className="grid size-11 shrink-0 place-items-center rounded-lg border border-sky-800 bg-white text-sky-900 hover:bg-sky-50 lg:h-10"
+          >
+            <LeftChevron className="size-5" />
+          </button>
+          <h1 className="text-base font-semibold text-stone-950 min-[360px]:text-lg lg:text-xl">
+            {title}
+          </h1>
+        </div>
+        <DataDashboardControls {...navigation} />
+      </header>
       {children}
     </section>
   );
