@@ -13,6 +13,7 @@ import { chartLayout } from "./DataChart";
 import DataExplorerPage from "@/app/datanew/page";
 import VisualizationPage from "@/app/datanew/[name]/page";
 import DataExplorerLayout from "@/app/datanew/layout";
+import { apdesk, budidaya, ekologi, kakap, sosek } from "@/app/datanew/routes";
 import PerikananCatch from "./PerikananCatch";
 import SosekPekerjaan from "./SosekPekerjaan";
 
@@ -191,6 +192,51 @@ describe("DashDataNew", () => {
       "/datanew/perikanan-budidaya-pembudidaya",
     );
   });
+
+  it.each([
+    ["Perikanan", "Data Perikanan Budidaya", budidaya],
+    ["Perikanan", "Data Perikanan Tangkap Apdesk", apdesk],
+    ["Perikanan", "Kakap Kerapu", kakap],
+    ["Sosial Ekonomi", "Data Sosek Dalam KKPD", sosek],
+    ["Ekologi", "Data Ekologi KKPD", ekologi],
+  ] as const)(
+    "shows a spinner only on the pending %s item in %s",
+    async (category, panel, pages) => {
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockResolvedValue(
+            Response.json([{ label: "Mare", value: "Pulau Mare" }]),
+          ),
+      );
+      render(<DataExplorerPage />);
+      fireEvent.click(screen.getByText(category));
+      fireEvent.click(screen.getByText(panel));
+      if (category === "Ekologi") await screen.findByDisplayValue("Mare");
+      if (category === "Sosial Ekonomi")
+        await screen.findByDisplayValue("Gurici");
+      if (panel === "Kakap Kerapu") await screen.findByDisplayValue("715 A");
+      for (const label of Object.keys(pages)) {
+        const button = screen.getByRole("button", { name: label });
+        let finish!: () => void;
+        const navigation = new Promise<void>((resolve) => {
+          finish = resolve;
+        });
+        router.push.mockClear().mockReturnValueOnce(navigation);
+        fireEvent.click(button);
+        expect(button.getAttribute("aria-busy")).toBe("true");
+        expect(button).toHaveProperty("disabled", true);
+        expect(screen.getByRole("status").textContent).toContain(label);
+        expect(button.querySelector(".animate-spin")).toBeTruthy();
+        fireEvent.click(button);
+        expect(router.push).toHaveBeenCalledTimes(1);
+        await act(async () => finish());
+        expect(screen.queryByRole("status")).toBeNull();
+        expect(button).toHaveProperty("disabled", false);
+      }
+    },
+  );
 
   it("keeps the KKPD selected in the explorer", async () => {
     render(<DataExplorerPage />);

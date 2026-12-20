@@ -7,10 +7,10 @@ interface Props {
 
 export default function SpinnerLoading({ size, color }: Props) {
   return size === "sm" ? (
-    <div className="flex justify-center items-center h-full w-full">
-      <div
-        className={`h-5 w-5 border-4 border-${color} border-t-transparent rounded-full animate-spin`}
-      ></div>
-    </div>
+    <span className="flex justify-center items-center h-full w-full">
+      <span
+        className={`h-5 w-5 border-4 ${color === "current" ? "border-current" : `border-${color}`} border-t-transparent rounded-full animate-spin`}
+      />
+    </span>
   ) : null;
 }

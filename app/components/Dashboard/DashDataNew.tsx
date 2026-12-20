@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   apdesk,
@@ -13,6 +13,7 @@ import {
   type Ecosystem,
 } from "@/app/datanew/routes";
 import AccordionToggleIcon from "../AccordionToggleIcon";
+import SpinnerLoading from "../SpinnerLoading";
 import { supabase } from "@/lib/supabase/supabaseClient";
 
 type CategoryId = "perikanan" | "social-ekonomi" | "ekologi";
@@ -22,6 +23,40 @@ const categories: { id: CategoryId; title: string }[] = [
   { id: "social-ekonomi", title: "Sosial Ekonomi" },
   { id: "ekologi", title: "Ekologi" },
 ];
+
+function DatasetButton({
+  label,
+  href,
+  disabled = false,
+}: {
+  label: string;
+  href: string;
+  disabled?: boolean;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  return (
+    <button
+      type="button"
+      aria-busy={pending}
+      disabled={disabled || pending}
+      onClick={() => startTransition(() => router.push(href))}
+      className={`flex w-full items-center justify-between gap-2 rounded-md border-l-2 px-3 py-2 text-left text-sm shadow-sm enabled:hover:bg-sky-50 ${
+        pending
+          ? "cursor-wait border-sky-800 bg-sky-50 text-sky-900"
+          : "border-sky-700 bg-white text-stone-800 disabled:cursor-not-allowed disabled:border-stone-300 disabled:text-stone-500"
+      }`}
+    >
+      <span>{label}</span>
+      {pending && (
+        <span className="size-5 shrink-0 text-sky-800" role="status">
+          <SpinnerLoading size="sm" color="current" />
+          <span className="sr-only">Memuat {label}…</span>
+        </span>
+      )}
+    </button>
+  );
+}
 
 function KkpdPanel({
   title,
@@ -67,7 +102,7 @@ function KkpdPanel({
               ))}
             </select>
           </label>
-          <div className="space-y-1 [&_button]:flex [&_button]:w-full [&_button]:items-center [&_button]:justify-between [&_button]:gap-2 [&_button]:rounded-md [&_button]:border-l-2 [&_button]:border-sky-700 [&_button]:bg-stone-50 [&_button]:px-3 [&_button]:py-2 [&_button]:text-left [&_button]:text-sm [&_button]:text-stone-800 [&_button]:shadow-sm [&_button:enabled:hover]:bg-sky-50 [&_button:disabled]:cursor-not-allowed [&_button:disabled]:border-stone-300 [&_button:disabled]:text-stone-500">
+          <div className="space-y-1 [&_button[aria-busy=false]]:bg-stone-50">
             {children}
           </div>
         </div>
@@ -77,7 +112,6 @@ function KkpdPanel({
 }
 
 export default function DashDataNew() {
-  const router = useRouter();
   const [openCategory, setOpenCategory] = useState<CategoryId | null>(null);
   const [ecologyRegions, setEcologyRegions] = useState<
     { label: string; value: string }[]
@@ -233,16 +267,11 @@ export default function DashDataNew() {
                             <div className="space-y-1 p-2 sm:p-3">
                               {Object.entries(budidaya).map(
                                 ([label, routeName]) => (
-                                  <button
+                                  <DatasetButton
                                     key={routeName}
-                                    type="button"
-                                    onClick={() =>
-                                      router.push(`${explorerBase}${routeName}`)
-                                    }
-                                    className="block w-full rounded-md border-l-2 border-sky-700 bg-white px-3 py-2 text-left text-sm text-stone-800 shadow-sm hover:bg-sky-50"
-                                  >
-                                    {label}
-                                  </button>
+                                    label={label}
+                                    href={explorerBase + routeName}
+                                  />
                                 ),
                               )}
                             </div>
@@ -264,18 +293,11 @@ export default function DashDataNew() {
                             <div className="space-y-1 p-2 sm:p-3">
                               {Object.entries(apdesk).map(
                                 ([label, routeName]) => (
-                                  <button
+                                  <DatasetButton
                                     key={routeName}
-                                    type="button"
-                                    onClick={() =>
-                                      router.push(
-                                        `${explorerBase}${routeName}?landing=${encodeURIComponent(label)}`,
-                                      )
-                                    }
-                                    className="block w-full rounded-md border-l-2 border-sky-700 bg-white px-3 py-2 text-left text-sm text-stone-800 shadow-sm hover:bg-sky-50"
-                                  >
-                                    {label}
-                                  </button>
+                                    label={label}
+                                    href={`${explorerBase}${routeName}?landing=${encodeURIComponent(label)}`}
+                                  />
                                 ),
                               )}
                             </div>
@@ -328,23 +350,11 @@ export default function DashDataNew() {
                               <div className="space-y-1">
                                 {Object.entries(kakap).map(
                                   ([label, routeName]) => (
-                                    <button
+                                    <DatasetButton
                                       key={routeName}
-                                      type="button"
-                                      onClick={() =>
-                                        router.push(
-                                          explorerBase +
-                                            routeName +
-                                            "?subwpp=" +
-                                            encodeURIComponent(
-                                              selectedPerikananSubwpp,
-                                            ),
-                                        )
-                                      }
-                                      className="block w-full rounded-md border-l-2 border-sky-700 bg-white px-3 py-2 text-left text-sm text-stone-800 shadow-sm hover:bg-sky-50"
-                                    >
-                                      {label}
-                                    </button>
+                                      label={label}
+                                      href={`${explorerBase}${routeName}?subwpp=${encodeURIComponent(selectedPerikananSubwpp)}`}
+                                    />
                                   ),
                                 )}
                               </div>
@@ -363,20 +373,11 @@ export default function DashDataNew() {
                         onChange={setSelectedSosEkKkpd}
                       >
                         {Object.entries(sosek).map(([label, routeName]) => (
-                          <button
+                          <DatasetButton
                             key={routeName}
-                            type="button"
-                            onClick={() =>
-                              router.push(
-                                explorerBase +
-                                  routeName +
-                                  "?kkpd=" +
-                                  encodeURIComponent(selectedSosEkKkpd),
-                              )
-                            }
-                          >
-                            {label}
-                          </button>
+                            label={label}
+                            href={`${explorerBase}${routeName}?kkpd=${encodeURIComponent(selectedSosEkKkpd)}`}
+                          />
                         ))}
                       </KkpdPanel>
                     ) : (
@@ -394,16 +395,12 @@ export default function DashDataNew() {
                           </p>
                         )}
                         {(Object.keys(ekologi) as Ecosystem[]).map((page) => (
-                          <button
-                            type="button"
+                          <DatasetButton
                             key={page}
+                            label={page}
                             disabled={!ecologyKkpd}
-                            onClick={() =>
-                              router.push(ecologyUrl(page, ecologyKkpd))
-                            }
-                          >
-                            {page}
-                          </button>
+                            href={ecologyUrl(page, ecologyKkpd)}
+                          />
                         ))}
                       </KkpdPanel>
                     )}
