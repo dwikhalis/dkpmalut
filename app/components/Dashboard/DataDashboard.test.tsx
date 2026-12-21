@@ -238,6 +238,15 @@ describe("DashDataNew", () => {
     },
   );
 
+  it("opens Rantai Dingin directly from Perikanan", () => {
+    render(<DataExplorerPage />);
+    fireEvent.click(screen.getByText("Perikanan"));
+    fireEvent.click(screen.getByRole("button", { name: "Rantai Dingin" }));
+    expect(router.push).toHaveBeenCalledWith(
+      "/datanew/perikanan-rantai-dingin",
+    );
+  });
+
   it("keeps the KKPD selected in the explorer", async () => {
     render(<DataExplorerPage />);
     fireEvent.click(screen.getByText("Sosial Ekonomi"));

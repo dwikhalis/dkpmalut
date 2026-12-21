@@ -1,4 +1,5 @@
 export const explorerBase = "/datanew/";
+export const rantaiDingin = "perikanan-rantai-dingin";
 
 export const ekologi = {
   Lamun: "ekologi-lamun",

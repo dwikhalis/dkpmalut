@@ -238,6 +238,7 @@ it("matches the Mangrove MPA to the older Makian survey name", () => {
   ]);
   expect(data.regions.map(({ value }) => value).sort()).toEqual([
     "Kepulauan Guraici",
+    "Kepulauan Sula",
     "Kepulauan Widi",
     pataniSayafi,
     "Pulau Makian & Pulau Moti",
@@ -247,7 +248,7 @@ it("matches the Mangrove MPA to the older Makian survey name", () => {
   const all = data.regions.flatMap(
     ({ value }) => getEcologyRegion("Mangrove", value).features,
   );
-  expect(all).toHaveLength(318);
+  expect(all).toHaveLength(340);
   expect(all.every((f) => Number.isFinite(f.properties.Luas))).toBe(true);
   expect(data.features).toHaveLength(25);
   expect(featureValues(data.features[0])).toEqual([

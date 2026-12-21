@@ -6,6 +6,7 @@ import {
   apdesk,
   budidaya,
   kakap,
+  rantaiDingin,
   sosek,
   explorerBase,
   ecologyUrl,
@@ -361,6 +362,10 @@ export default function DashDataNew() {
                             </div>
                           )}
                         </div>
+                        <DatasetButton
+                          label="Rantai Dingin"
+                          href={explorerBase + rantaiDingin}
+                        />
                       </div>
                     ) : category.id === "social-ekonomi" ? (
                       <KkpdPanel

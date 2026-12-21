@@ -9,6 +9,7 @@ import {
   budidaya,
   ekologi,
   kakap,
+  rantaiDingin,
   sosek,
   explorerBase,
 } from "@/app/datanew/routes";
@@ -17,6 +18,7 @@ const fisheries = {
   "Kakap Kerapu": kakap.Catch,
   "Tangkap Apdesk": apdesk.Pelabuhan + "?landing=Pelabuhan",
   Budidaya: budidaya.Pembudidaya,
+  "Rantai Dingin": rantaiDingin,
 };
 const pages = {
   "Kakap Kerapu": kakap,
@@ -33,6 +35,7 @@ type Region = {
   onRegion: (value: string) => void;
 };
 type Navigation =
+  | { group: "Rantai Dingin" }
   | ({ group: "Kakap Kerapu"; page: keyof typeof kakap } & Region)
   | ({ group: "Sosial Ekonomi"; page: keyof typeof sosek } & Region)
   | ({ group: "Ekologi"; page: keyof typeof ekologi } & Region)
@@ -47,7 +50,8 @@ function DataDashboardControls(props: Navigation) {
   const router = useRouter();
   const usesKkpd =
     props.group === "Sosial Ekonomi" || props.group === "Ekologi";
-  const routes: Record<string, string> = pages[props.group];
+  const routes: Record<string, string> =
+    "page" in props ? pages[props.group] : {};
 
   function changePage(value: string) {
     const url = explorerBase + routes[value];
@@ -114,21 +118,23 @@ function DataDashboardControls(props: Navigation) {
           </select>
         </label>
       )}
-      <label>
-        <span>
-          {props.group === "Tangkap Apdesk"
-            ? "Lokasi pendaratan"
-            : "Visualisasi"}
-        </span>
-        <select
-          value={props.page}
-          onChange={(event) => changePage(event.target.value)}
-        >
-          {Object.keys(routes).map((label) => (
-            <option key={label}>{label}</option>
-          ))}
-        </select>
-      </label>
+      {"page" in props && (
+        <label>
+          <span>
+            {props.group === "Tangkap Apdesk"
+              ? "Lokasi pendaratan"
+              : "Visualisasi"}
+          </span>
+          <select
+            value={props.page}
+            onChange={(event) => changePage(event.target.value)}
+          >
+            {Object.keys(routes).map((label) => (
+              <option key={label}>{label}</option>
+            ))}
+          </select>
+        </label>
+      )}
     </div>
   );
 }
