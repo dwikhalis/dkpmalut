@@ -238,13 +238,24 @@ describe("DashDataNew", () => {
     },
   );
 
-  it("opens Rantai Dingin directly from Perikanan", () => {
+  it("expands Rantai Dingin and navigates only from its map button", () => {
     render(<DataExplorerPage />);
     fireEvent.click(screen.getByText("Perikanan"));
-    fireEvent.click(screen.getByRole("button", { name: "Rantai Dingin" }));
+    const toggle = screen.getByRole("button", {
+      name: "Rantai Dingin",
+      expanded: false,
+    });
+    const mapButton = { name: "Peta Rantai Dingin" };
+    expect(screen.queryByRole("button", mapButton)).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(router.push).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", mapButton));
     expect(router.push).toHaveBeenCalledWith(
       "/datanew/perikanan-rantai-dingin",
     );
+    fireEvent.click(toggle);
+    expect(screen.queryByRole("button", mapButton)).toBeNull();
   });
 
   it("keeps the KKPD selected in the explorer", async () => {

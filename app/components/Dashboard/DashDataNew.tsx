@@ -126,6 +126,7 @@ export default function DashDataNew() {
   const [openPerikananCommodity, setOpenPerikananCommodity] = useState("");
   const [openApdesk, setOpenApdesk] = useState(false);
   const [openBudidaya, setOpenBudidaya] = useState(false);
+  const [openRantaiDingin, setOpenRantaiDingin] = useState(false);
 
   useEffect(() => {
     if (openCategory !== "ekologi" || ecologyRegions.length) return;
@@ -362,10 +363,32 @@ export default function DashDataNew() {
                             </div>
                           )}
                         </div>
-                        <DatasetButton
-                          label="Rantai Dingin"
-                          href={explorerBase + rantaiDingin}
-                        />
+                        <div className="rounded-lg border border-stone-200 bg-white shadow-sm">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenRantaiDingin((current) => !current)
+                            }
+                            aria-expanded={openRantaiDingin}
+                            className="flex w-full items-center gap-2 rounded-t-lg border-b border-stone-200 bg-stone-50 px-3 py-2 text-left"
+                          >
+                            <span className="min-w-0 flex-1 text-sm font-semibold text-stone-950">
+                              Rantai Dingin
+                            </span>
+                            <AccordionToggleIcon
+                              open={openRantaiDingin}
+                              size="sm"
+                            />
+                          </button>
+                          {openRantaiDingin && (
+                            <div className="p-2 sm:p-3">
+                              <DatasetButton
+                                label="Peta Rantai Dingin"
+                                href={explorerBase + rantaiDingin}
+                              />
+                            </div>
+                          )}
+                        </div>
                       </div>
                     ) : category.id === "social-ekonomi" ? (
                       <KkpdPanel
