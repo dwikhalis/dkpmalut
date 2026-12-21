@@ -7,13 +7,16 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import Manager from "./Manager";
+import Manager, { ManagerFromQuery } from "./Manager";
 import RowActions from "./RowActions";
 import { datasetFor, parameters } from "@/lib/data-management/registry";
 import { DataDashboard } from "../Dashboard/DataDashboard";
 import { useAuthStore } from "@/app/Stores/authStores";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams("Tahun=2025&action=add"),
+}));
 vi.mock("@/lib/supabase/supabaseClient", () => ({
   supabase: {
     auth: {
@@ -103,6 +106,11 @@ it("shows admin links for the shared Budidaya editor with the selected year", ()
   expect(href).toContain("/profile/kelola-data/perikanan-budidaya?");
   expect(href).toContain("Tahun=2025");
   expect(href).toContain("action=add");
+});
+it("opens the add form with the year from the dataset URL", async () => {
+  render(<ManagerFromQuery dataset={datasetFor("perikanan-budidaya")!} />);
+  const drawer = within(await screen.findByRole("dialog"));
+  expect(drawer.getByDisplayValue("2025")).toBeDefined();
 });
 it("positions the read-only menu above a low row and supports keyboard dismissal", () => {
   const onAction = vi.fn();

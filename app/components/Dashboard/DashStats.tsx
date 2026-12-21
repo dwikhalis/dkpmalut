@@ -3,10 +3,40 @@
 import { useEffect, useState } from "react";
 import { getNumOf, getNumUnreadMessages } from "@/lib/supabase/supabaseHelper";
 import Link from "next/link";
+import {
+  FiActivity,
+  FiDatabase,
+  FiFolder,
+  FiLayout,
+  FiMail,
+  FiUsers,
+} from "react-icons/fi";
 import { getSessionCache, setSessionCache } from "@/lib/utils/sessionCache";
+import { legacyDataEnabled } from "@/lib/legacyData";
 
 const DASHBOARD_STATS_CACHE_KEY = "dashboard-stats";
 const DASHBOARD_STATS_TTL = 60 * 1000;
+
+const shortcuts = [
+  {
+    label: "Kelola Data",
+    route: "/profile/kelola-data",
+    description: "Perbarui data visualisasi publik",
+    icon: FiDatabase,
+  },
+  {
+    label: "App CMS",
+    route: "/profile/app-cms",
+    description: "Ubah label dan elemen aplikasi",
+    icon: FiLayout,
+  },
+  {
+    label: "Log Aktivitas",
+    route: "/profile/logs",
+    description: "Lihat riwayat aktivitas pengguna",
+    icon: FiActivity,
+  },
+];
 
 export default function DashStats() {
   const [numOfMessage, setNumOfMessage] = useState(0);
@@ -34,7 +64,7 @@ export default function DashStats() {
       try {
         const [messages, datasetCount, users] = await Promise.all([
           getNumUnreadMessages(),
-          getNumOf("datasets"),
+          legacyDataEnabled ? getNumOf("datasets") : 0,
           getNumOf("users"),
         ]);
 
@@ -58,55 +88,48 @@ export default function DashStats() {
     };
   }, []);
 
-  const blocks = [
+  const stats = [
     {
       label: "Pesan",
-      select: "Pesan",
-      numof: numOfMessage,
       route: "/profile/pesan",
+      description: `${numOfMessage} pesan belum dibaca`,
+      icon: FiMail,
     },
     {
       label: "Data",
-      select: "Data",
-      numof: numOfDataset,
       route: "/profile/data",
+      description: `${numOfDataset} dataset`,
+      icon: FiFolder,
     },
     {
       label: "Pengguna",
-      select: "Pengguna",
-      numof: numOfUser,
       route: "/profile/pengguna",
+      description: `${numOfUser} pengguna terdaftar`,
+      icon: FiUsers,
     },
-  ];
+  ].filter((block) => legacyDataEnabled || block.route !== "/profile/data");
 
   return (
-    <div className="my-10 flex min-h-[90vh] w-full flex-wrap content-start items-start justify-start gap-3 md:justify-between">
+    <div className="my-10 grid min-h-[90vh] w-full content-start gap-3">
       <h1 className="sr-only">Dashboard</h1>
-      {blocks.map((e, idx) => (
-        <Link
-          key={idx}
-          href={e.route}
-          className="flex min-h-30 min-w-30 grow cursor-pointer rounded-2xl border-3 border-stone-100 p-6 shadow-xl md:min-h-[15vw] md:min-w-[20vw] md:max-w-[30%]"
+      {[stats, shortcuts].map((group) => (
+        <div
+          key={group[0].route}
+          className={`grid gap-3 ${group.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"}`}
         >
-          <div className="flex w-full flex-col items-center justify-center gap-2">
-            <h2 className="text-center text-lg md:text-xl">{e.label}</h2>
-            <p className="text-3xl font-semibold md:text-4xl">{e.numof}</p>
-          </div>
-        </Link>
-      ))}
-
-      {/* //! CMS */}
-      <Link
-        href={"/profile/app-cms"}
-        className="flex min-h-30 min-w-30 grow cursor-pointer rounded-2xl border-3 border-stone-100 p-6 shadow-xl md:min-h-[15vw] md:min-w-[20vw]"
-      >
-        <div className="flex flex-col justify-center items-center gap-2 w-full">
-          <h2 className="text-center text-2xl md:text-3xl">App CMS</h2>
-          <p className="text-center text-base md:text-lg">
-            Ubah label / elemen aplikasi
-          </p>
+          {group.map(({ route, label, description, icon: Icon }) => (
+            <Link
+              key={route}
+              href={route}
+              className="flex min-h-30 flex-col items-center justify-center gap-2 rounded-2xl border-3 border-stone-100 p-5 text-center shadow-xl hover:border-sky-300 hover:bg-sky-50 focus-visible:outline-sky-800 md:min-h-[15vw]"
+            >
+              <Icon aria-hidden className="size-6 text-sky-800" />
+              <h2 className="text-lg font-semibold md:text-xl">{label}</h2>
+              <p className="text-sm text-stone-600">{description}</p>
+            </Link>
+          ))}
         </div>
-      </Link>
+      ))}
     </div>
   );
 }

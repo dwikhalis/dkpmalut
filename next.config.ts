@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { legacyDataEnabled } from "./lib/legacyData";
 
 const isProduction = process.env.NODE_ENV === "production";
 const scriptSources = [
@@ -47,7 +48,18 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async redirects() {
+    const legacyRedirects = legacyDataEnabled
+      ? []
+      : [
+          { source: "/data/:path*", destination: "/datanew", permanent: false },
+          {
+            source: "/profile/data/:path*",
+            destination: "/profile",
+            permanent: false,
+          },
+        ];
     return [
+      ...legacyRedirects,
       {
         source: "/profile/datanew/:path*",
         destination: "/datanew/:path*",

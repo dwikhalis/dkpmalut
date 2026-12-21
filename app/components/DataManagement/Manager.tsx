@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { FiPlus, FiUpload, FiDownload, FiExternalLink } from "react-icons/fi";
 import RowActions from "./RowActions";
 import { useAuthStore } from "@/app/Stores/authStores";
@@ -59,6 +60,23 @@ function publicUrl(
   for (const key of ["KKPD", "Subwpp", "Landing"])
     if (filters[key]) query.set(key.toLowerCase(), filters[key]);
   return explorerBase + slug + "?" + query;
+}
+
+// Keep query-specific state out of the prebuilt dataset routes.
+export function ManagerFromQuery({ dataset }: { dataset: Dataset }) {
+  const query = useSearchParams();
+  const initial = Object.fromEntries(
+    Array.from(query.entries()).filter(
+      ([key]) => query.getAll(key).length === 1,
+    ),
+  );
+  return (
+    <Manager
+      key={JSON.stringify([dataset.slug, initial])}
+      dataset={dataset}
+      initial={initial}
+    />
+  );
 }
 
 export default function Manager({

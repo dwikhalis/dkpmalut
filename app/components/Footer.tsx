@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FaFacebook, FaInstagram, FaTiktok, FaYoutube } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
+import { legacyDataEnabled } from "@/lib/legacyData";
 
 import {
   getAppComponentConfig,
@@ -51,7 +52,8 @@ function isExternal(href: string) {
 }
 
 function FooterLink({ href, children }: { href: string; children: ReactNode }) {
-  const safeHref = cleanValue(href) || "#";
+  const path = cleanValue(href) || "#";
+  const safeHref = !legacyDataEnabled && path === "/data" ? "/datanew" : path;
 
   return (
     <Link

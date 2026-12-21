@@ -1,27 +1,26 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { datasetFor } from "@/lib/data-management/registry";
-import Manager from "@/app/components/DataManagement/Manager";
+import { datasetFor, datasets } from "@/lib/data-management/registry";
+import { ManagerFromQuery } from "@/app/components/DataManagement/Manager";
+import SpinnerLoading from "@/app/components/SpinnerLoading";
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return datasets.map(({ slug }) => ({ slug }));
+}
 
 export default async function Page({
   params,
-  searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const d = datasetFor((await params).slug);
-  if (!d) notFound();
-  const q = await searchParams;
-  const initial = Object.fromEntries(
-    Object.entries(q).filter(
-      (p): p is [string, string] => typeof p[1] === "string",
-    ),
-  );
+  const dataset = datasetFor((await params).slug);
+  if (!dataset) notFound();
+
   return (
-    <Manager
-      key={JSON.stringify([d.slug, initial])}
-      dataset={d}
-      initial={initial}
-    />
+    <Suspense fallback={<SpinnerLoading size="sm" color="black" />}>
+      <ManagerFromQuery dataset={dataset} />
+    </Suspense>
   );
 }

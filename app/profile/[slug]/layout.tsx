@@ -1,4 +1,10 @@
-export const revalidate = 0;
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return ["pesan", "data", "pengguna", "app-cms", "logs"].map((slug) => ({
+    slug,
+  }));
+}
 
 export default function ProfileSlugLayout({
   children,

@@ -12,6 +12,7 @@ import SpinnerLoading from "../SpinnerLoading";
 import { clearSessionCaches } from "@/lib/utils/sessionCache";
 import { invalidateDatasetListCache } from "@/lib/utils/datasetListCache";
 import { isPartnerRole, isPublicationApproverRole } from "@/lib/utils/roles";
+import { legacyDataEnabled } from "@/lib/legacyData";
 
 interface Props {
   slug: string;
@@ -43,15 +44,13 @@ export default function DashSideMenu({
   const unselected =
     "bg-sky-800 hover:bg-sky-950 text-white cursor-pointer py-1.5 px-3";
 
+  const dataMenus = legacyDataEnabled ? [{ label: "Data", slug: "data" }] : [];
   const adminMenus = [
     {
       label: "Pesan",
       slug: "pesan",
     },
-    {
-      label: "Data",
-      slug: "data",
-    },
+    ...dataMenus,
     { label: "Kelola Data", slug: "kelola-data" },
     {
       label: "Pengguna",
@@ -66,8 +65,6 @@ export default function DashSideMenu({
       slug: "logs",
     },
   ];
-
-  const partnerMenus = [{ label: "Data", slug: "data" }];
 
   useEffect(() => {
     const handleClose = () => {
@@ -110,7 +107,7 @@ export default function DashSideMenu({
   }, [setUnreadMessageCount, userRole]);
 
   useEffect(() => {
-    if (!isPublicationApproverRole(userRole)) {
+    if (!legacyDataEnabled || !isPublicationApproverRole(userRole)) {
       setPendingPublicationCount(0);
       return;
     }
@@ -266,7 +263,7 @@ export default function DashSideMenu({
                     </span>
                   </Link>
 
-                  {partnerMenus.map(renderMenuLink)}
+                  {dataMenus.map(renderMenuLink)}
                 </>
               )}
 
@@ -311,7 +308,7 @@ export default function DashSideMenu({
             <span className="-translate-x-1 px-0">
               <span
                 className={`flex flex-col items-center justify-center rounded-r-md px-1 py-2 transition-colors duration-300 ${
-                  showMobileSideMenu ? "bg-sky-800" : "bg-stone-300"
+                  showMobileSideMenu ? "bg-sky-800" : "bg-stone-600"
                 }`}
               >
                 <span className="[writing-mode:vertical-rl] text-sm text-white">
@@ -343,7 +340,7 @@ export default function DashSideMenu({
             <span className="-translate-x-1 px-0">
               <span
                 className={`flex flex-col items-center justify-center rounded-r-md px-1 py-2 transition-colors duration-300 ${
-                  showDesktopSideMenu ? "bg-sky-800" : "bg-stone-300"
+                  showDesktopSideMenu ? "bg-sky-800" : "bg-stone-600"
                 }`}
               >
                 <span className="[writing-mode:vertical-rl] text-sm text-white">

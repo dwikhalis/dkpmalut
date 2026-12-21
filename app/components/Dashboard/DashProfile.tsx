@@ -16,6 +16,7 @@ import SpinnerLoading from "../SpinnerLoading";
 import Link from "next/link";
 import { getSessionCache, setSessionCache } from "@/lib/utils/sessionCache";
 import { isPartnerRole, roleLabel } from "@/lib/utils/roles";
+import { legacyDataEnabled } from "@/lib/legacyData";
 
 const PROFILE_CACHE_TTL = 2 * 60 * 1000;
 
@@ -93,7 +94,7 @@ function displayGender(value: string | null | undefined) {
 }
 
 async function getOwnedDataCounts(userId: string) {
-  if (!userId) {
+  if (!legacyDataEnabled || !userId) {
     return {
       uploaded: 0,
       published: 0,
@@ -666,7 +667,7 @@ export default function DashProfile() {
                 />
               </div>
 
-              {profile?.role !== "user" && (
+              {legacyDataEnabled && profile?.role !== "user" && (
                 <div className="mt-6 flex w-full flex-wrap justify-start gap-3 md:justify-between">
                   <Link href={"/profile/data"} className="w-[45%]">
                     <StatBlock
