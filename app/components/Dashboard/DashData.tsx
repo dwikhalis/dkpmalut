@@ -322,7 +322,6 @@ export default function DashData({ onSignal = noopSignal }: Props) {
   const [ownerRows, setOwnerRows] = useState<OwnerRow[]>([]);
   const [kindFilter, setKindFilter] = useState("all");
   const [publicationFilter, setPublicationFilter] = useState("all");
-  const publicationFilterTouchedRef = useRef(false);
   const [ownerFilter, setOwnerFilter] = useState("all");
   const [showMobileAction, setShowMobileAction] = useState(false);
   const [selectedOwnerId, setSelectedOwnerId] = useState<string | null>(null);
@@ -1044,19 +1043,6 @@ export default function DashData({ onSignal = noopSignal }: Props) {
         nextOwnerRows = nextOwnerRows.filter(
           (owner) => owner.role !== "kadis" && owner.role !== "sekdis",
         );
-
-        if (
-          !publicationFilterTouchedRef.current &&
-          (role === "admin" || role === "kadis" || role === "sekdis")
-        ) {
-          setPublicationFilter(
-            nextDatasetPages.some(
-              (dataset) => dataset.published === "requested",
-            )
-              ? "requested"
-              : "all",
-          );
-        }
 
         setDatasetPages(nextDatasetPages);
         setOwnerRows(nextOwnerRows);
@@ -1796,10 +1782,7 @@ export default function DashData({ onSignal = noopSignal }: Props) {
                   Publikasi
                   <select
                     value={publicationFilter}
-                    onChange={(event) => {
-                      publicationFilterTouchedRef.current = true;
-                      setPublicationFilter(event.target.value);
-                    }}
+                    onChange={(event) => setPublicationFilter(event.target.value)}
                     className="rounded-lg border border-stone-300 bg-white px-3 py-2 font-normal"
                   >
                     <option value="all">Semua status</option>

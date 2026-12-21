@@ -234,6 +234,7 @@ export default function PerikananLengthFrequency() {
       group="Kakap Kerapu"
       page="Length Frequency"
       region={selectedSubwpp}
+      adminFilters={{ Species: selectedSpecies, Tahun: selectedYear }}
       regions={subwppOptions}
       onRegion={setSelectedSubwpp}
     >

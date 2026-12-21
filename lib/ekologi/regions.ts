@@ -98,8 +98,17 @@ export function getEcologyRegion(
   })).sort((a, b) => a.label.localeCompare(b.label, "id"));
   const name = requested && mpaName(requested);
   const kkpd = name && labels.has(name) ? name : mapped[0];
-  const stats = rows.find((row) => mpaName(row.KKPD) === kkpd) ?? null;
+  // The offline CSV is not ordered. Keep one survey per year, newest first.
+  const byYear = new Map<string, EcologyStats>();
+  for (const row of rows) {
+    if (mpaName(row.KKPD) !== kkpd) continue;
+    const year = row.Tahun?.trim() ?? "";
+    if (!byYear.has(year)) byYear.set(year, { ...row, Tahun: year || null });
+  }
+  const surveys = [...byYear.values()].sort((a, b) =>
+    (b.Tahun ?? "").localeCompare(a.Tahun ?? "", "id", { numeric: true }),
+  );
   const features = groups.get(kkpd) ?? [];
 
-  return { ecosystem, kkpd, features, regions, stats };
+  return { ecosystem, kkpd, features, regions, surveys };
 }

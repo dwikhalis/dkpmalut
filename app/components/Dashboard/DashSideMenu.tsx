@@ -52,6 +52,7 @@ export default function DashSideMenu({
       label: "Data",
       slug: "data",
     },
+    { label: "Kelola Data", slug: "kelola-data" },
     {
       label: "Pengguna",
       slug: "pengguna",

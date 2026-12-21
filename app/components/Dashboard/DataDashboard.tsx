@@ -1,6 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { FiSettings, FiChevronDown } from "react-icons/fi";
+import { useAuthStore } from "@/app/Stores/authStores";
+import {
+  base,
+  datasetFor,
+  frequency,
+  parameters,
+  regionValue,
+} from "@/lib/data-management/registry";
 import { useRouter } from "next/navigation";
 import { LeftChevron } from "@/public/icons/iconSets";
 
@@ -139,10 +149,74 @@ function DataDashboardControls(props: Navigation) {
   );
 }
 
+function AdminActions({
+  nav,
+  filters,
+}: {
+  nav: Navigation;
+  filters: Record<string, string>;
+}) {
+  const admin = useAuthStore((state) => state.role === "admin");
+  if (!admin) return null;
+  const page =
+    nav.group === "Rantai Dingin"
+      ? rantaiDingin
+      : (pages[nav.group] as Record<string, string>)[nav.page];
+  const slug =
+    nav.group === "Budidaya"
+      ? "perikanan-budidaya"
+      : nav.group === "Tangkap Apdesk"
+        ? "perikanan-apdesk"
+        : page;
+  const dataset = datasetFor(slug);
+  if (!dataset) return null;
+  const params = new URLSearchParams({ from: page });
+  if ("region" in nav && nav.region)
+    params.set(
+      nav.group === "Kakap Kerapu" ? "Subwpp" : "KKPD",
+      regionValue(dataset, nav.region),
+    );
+  if (nav.group === "Tangkap Apdesk") params.set("Landing", nav.page);
+  for (const [key, value] of Object.entries(filters))
+    if (value && value !== "Semua") params.set(key, value);
+  const link = base + "/" + slug + "?" + params;
+  return (
+    <details
+      className="relative ms-auto self-end lg:self-center"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget))
+          e.currentTarget.open = false;
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") e.currentTarget.open = false;
+      }}
+    >
+      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg bg-sky-800 px-3 text-sm font-medium text-white hover:bg-sky-950">
+        <FiSettings /> Kelola Data <FiChevronDown />
+      </summary>
+      <div className="absolute right-0 z-[1100] mt-1 grid w-56 rounded-xl border border-stone-200 bg-white p-1.5 text-sm shadow-lg [&_a]:rounded-lg [&_a]:p-3 [&_a:hover]:bg-sky-50">
+        <Link href={link}>Kelola Data</Link>
+        <Link href={link + "&action=add"}>Tambah Data</Link>
+        <Link href={link + "&action=import"}>Impor CSV</Link>
+        <Link href={link + "&action=history"}>Riwayat Perubahan</Link>
+        {slug === frequency && (
+          <Link href={base + "/" + parameters + "?" + params}>
+            Parameter panjang
+          </Link>
+        )}
+      </div>
+    </details>
+  );
+}
+
 export function DataDashboard({
   children,
+  adminFilters = {},
   ...navigation
-}: Navigation & { children: ReactNode }) {
+}: Navigation & {
+  children: ReactNode;
+  adminFilters?: Record<string, string>;
+}) {
   const router = useRouter();
   const title = navigation.group in fisheries ? "Perikanan" : navigation.group;
   return (
@@ -165,6 +239,7 @@ export function DataDashboard({
           </h1>
         </div>
         <DataDashboardControls {...navigation} />
+        <AdminActions nav={navigation} filters={adminFilters} />
       </header>
       {children}
     </section>

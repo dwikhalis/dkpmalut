@@ -37,6 +37,8 @@ type ApdeskRow = {
 } & Partial<Record<(typeof COUNTIES)[number], number | string | null>>;
 
 const clean = (value: unknown) => String(value ?? "").trim();
+// Treat repeated spaces in imported fish names consistently in both charts.
+const fishName = (row: ApdeskRow) => clean(row.Ikan).replace(/\s+/g, " ");
 const numberValue = (value: unknown) => {
   const number = Number(value);
   return Number.isFinite(number) ? number : 0;
@@ -107,34 +109,29 @@ export default function PerikananApdesk({
     [landingRows],
   );
 
-  const countyFishOptions = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          landingRows
-            .filter((row) => !countyYear || clean(row.Tahun) === countyYear)
-            .map((row) => clean(row.Ikan))
-            .filter(Boolean),
-        ),
-      ).sort((a, b) => a.localeCompare(b)),
-    [landingRows, countyYear],
-  );
-
-  const availableCountyFishOptions = useMemo(
-    () =>
-      countyFishOptions.filter((fish) =>
-        landingRows
-          .filter(
-            (row) =>
-              (!countyYear || clean(row.Tahun) === countyYear) &&
-              clean(row.Ikan) === fish,
-          )
-          .some((row) =>
-            COUNTIES.some((county) => numberValue(row[county]) !== 0),
-          ),
-      ),
-    [countyFishOptions, landingRows, countyYear],
-  );
+  // Use the same yearly totals for the dropdown, chart, and table.
+  const fishOptions = useMemo(() => {
+    const totals = new Map<string, number[]>();
+    for (const row of landingRows) {
+      const fish = fishName(row);
+      if (!fish || !countyYear || clean(row.Tahun) !== countyYear) continue;
+      const weights = totals.get(fish) ?? COUNTIES.map(() => 0);
+      COUNTIES.forEach((county, index) => {
+        weights[index] += numberValue(row[county]);
+      });
+      totals.set(fish, weights);
+    }
+    return Array.from(totals, ([fish, weights]) => ({
+      fish,
+      total: weights.reduce((sum, weight) => sum + weight, 0),
+      items: COUNTIES.map((label, index) => ({
+        label,
+        value: weights[index],
+      })).filter((item) => item.value !== 0),
+    }))
+      .filter(({ total }) => total > 0)
+      .sort((a, b) => a.fish.localeCompare(b.fish, "id"));
+  }, [landingRows, countyYear]);
 
   useEffect(() => {
     if (years.length === 0) {
@@ -146,35 +143,16 @@ export default function PerikananApdesk({
     setSpeciesYear((current) => (years.includes(current) ? current : years[0]));
   }, [years]);
 
+  const selectedFish =
+    fishOptions.find(({ fish }) => fish === countyFish) ?? fishOptions[0];
+  const countyChartItems = selectedFish?.items ?? [];
+  const countyTotal = (selectedFish?.total ?? 0).toLocaleString("en-US", {
+    maximumFractionDigits: 2,
+  });
+
   useEffect(() => {
-    setCountyFish((current) =>
-      availableCountyFishOptions.includes(current)
-        ? current
-        : (availableCountyFishOptions[0] ?? ""),
-    );
-  }, [availableCountyFishOptions]);
-
-  const countyRows = useMemo(
-    () =>
-      landingRows.filter(
-        (row) =>
-          (!countyYear || clean(row.Tahun) === countyYear) &&
-          (!countyFish || clean(row.Ikan) === countyFish),
-      ),
-    [landingRows, countyYear, countyFish],
-  );
-
-  const countyChartItems = useMemo(
-    () =>
-      COUNTIES.map((county) => ({
-        label: county,
-        value: countyRows.reduce(
-          (sum, row) => sum + numberValue(row[county]),
-          0,
-        ),
-      })).filter((item) => item.value !== 0),
-    [countyRows],
-  );
+    setCountyFish(selectedFish?.fish ?? "");
+  }, [selectedFish]);
 
   const countyOptions = useMemo(
     () =>
@@ -199,7 +177,7 @@ export default function PerikananApdesk({
     landingRows
       .filter((row) => !speciesYear || clean(row.Tahun) === speciesYear)
       .forEach((row) => {
-        const fish = clean(row.Ikan);
+        const fish = fishName(row);
         if (!fish) return;
         const value =
           speciesCounty === ALL
@@ -363,7 +341,12 @@ export default function PerikananApdesk({
   };
 
   return (
-    <DataDashboard group="Tangkap Apdesk" page={landing} onLanding={setLanding}>
+    <DataDashboard
+      group="Tangkap Apdesk"
+      page={landing}
+      onLanding={setLanding}
+      adminFilters={{ Tahun: countyYear === speciesYear ? countyYear : "" }}
+    >
       {loading ? (
         <div className="flex min-h-48 sm:min-h-80 items-center justify-center">
           <SpinnerLoading size="sm" color="black" />
@@ -394,24 +377,20 @@ export default function PerikananApdesk({
                 <DataField wide>
                   <span>Ikan</span>
                   <select
-                    value={countyFish}
+                    value={selectedFish?.fish ?? ""}
+                    disabled={!selectedFish}
                     onChange={(event) => setCountyFish(event.target.value)}
                   >
-                    {availableCountyFishOptions.map((fish) => (
-                      <option key={fish}>{fish}</option>
+                    {!selectedFish && <option value="">Tidak ada data</option>}
+                    {fishOptions.map(({ fish }) => (
+                      <option key={fish} value={fish}>
+                        {fish}
+                      </option>
                     ))}
                   </select>
                 </DataField>
               </DataFilterGrid>
-              <DataTotal title="Total Berat">
-                {countyChartItems
-                  .reduce((sum, item) => sum + item.value, 0)
-                  .toLocaleString("en-US", {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 2,
-                  })}{" "}
-                kg
-              </DataTotal>
+              <DataTotal title="Total Berat">{countyTotal} kg</DataTotal>
             </div>
             <DataChart
               title={"Data Perikanan Tangkap per Kabupaten"}
@@ -431,15 +410,7 @@ export default function PerikananApdesk({
                   maximumFractionDigits: 2,
                 }),
               ])}
-              footer={[
-                "Total Berat",
-                countyChartItems
-                  .reduce((sum, item) => sum + item.value, 0)
-                  .toLocaleString("en-US", {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 2,
-                  }),
-              ]}
+              footer={["Total Berat", countyTotal]}
             />
           </DataChartCard>
 

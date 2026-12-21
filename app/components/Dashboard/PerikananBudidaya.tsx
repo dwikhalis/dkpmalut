@@ -313,7 +313,15 @@ export default function PerikananBudidaya({ page }: { page: BudidayaPage }) {
   };
 
   return (
-    <DataDashboard group="Budidaya" page={page}>
+    <DataDashboard
+      group="Budidaya"
+      page={page}
+      adminFilters={
+        page === "Pembudidaya"
+          ? { Tahun: selectedYear, Kabupaten: selectedKabupaten }
+          : { Tahun: page === "Luas Lahan" ? luasYear : productionYear }
+      }
+    >
       {page === "Pembudidaya" && (
         <DataFilterGrid>
           <DataField wide>

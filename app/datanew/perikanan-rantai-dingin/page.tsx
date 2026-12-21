@@ -10,6 +10,7 @@ export default function RantaiDinginPage() {
   const [sites, setSites] = useState<Site[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [filters, setFilters] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const controller = new AbortController();
@@ -31,7 +32,7 @@ export default function RantaiDinginPage() {
   }, [attempt]);
 
   return (
-    <DataDashboard group="Rantai Dingin">
+    <DataDashboard group="Rantai Dingin" adminFilters={filters}>
       {failed ? (
         <div
           role="alert"
@@ -52,7 +53,7 @@ export default function RantaiDinginPage() {
       ) : !sites ? (
         <p role="status">Memuat data Rantai Dingin…</p>
       ) : sites.length ? (
-        <RantaiDingin sites={sites} />
+        <RantaiDingin sites={sites} onFilters={setFilters} />
       ) : (
         <p role="status">Data Rantai Dingin belum tersedia.</p>
       )}

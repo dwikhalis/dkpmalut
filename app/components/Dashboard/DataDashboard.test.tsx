@@ -15,6 +15,7 @@ import VisualizationPage from "@/app/datanew/[name]/page";
 import DataExplorerLayout from "@/app/datanew/layout";
 import { apdesk, budidaya, ekologi, kakap, sosek } from "@/app/datanew/routes";
 import PerikananCatch from "./PerikananCatch";
+import PerikananApdesk from "./PerikananApdesk";
 import SosekPekerjaan from "./SosekPekerjaan";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
@@ -24,6 +25,23 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/supabase/supabaseClient", () => {
+  const apdeskRows = [
+    { Tahun: 2025, Ikan: "Kakap", "HALMAHERA BARAT": 12 },
+    { Tahun: 2025, Ikan: "Kakap", "KOTA TERNATE": "3" },
+    { Tahun: 2025, Ikan: "Tuna", "KOTA TERNATE": 6 },
+    { Tahun: 2025, Ikan: "Teri", "KOTA TERNATE": "0" },
+    { Tahun: 2025, Ikan: "Kerapu", "KOTA TERNATE": null },
+    { Tahun: 2024, Ikan: "Albakora (Thunnus alalunga)", "KOTA TERNATE": 6301 },
+    {
+      Tahun: 2024,
+      Ikan: "Baronang  (Siganus argenteus)",
+      "HALMAHERA SELATAN": 33950,
+    },
+    { Tahun: 2022, Ikan: "Kakap", "HALMAHERA BARAT": 0 },
+    { Tahun: 2022, Ikan: "Teri", "KOTA TERNATE": 7 },
+    { Tahun: 2022, Ikan: "Tuna", "KOTA TERNATE": 9 },
+    { Tahun: 2023, Ikan: "Tuna", "KOTA TERNATE": 0 },
+  ].map((row) => ({ ...row, Landing: "Pelabuhan" }));
   const data = ["Pelabuhan", "Non-pelabuhan"].map((Landing, i) => ({
     Landing,
     Tahun: 2024 + i,
@@ -47,7 +65,12 @@ vi.mock("@/lib/supabase/supabaseClient", () => {
   }));
   return {
     supabase: {
-      from: () => ({ select: () => ({ data, range: () => ({ data }) }) }),
+      from: (table: string) => ({
+        select: () => ({
+          data: table === "perikanan_apdesk" ? [...apdeskRows, data[1]] : data,
+          range: () => ({ data }),
+        }),
+      }),
       rpc: () => ({
         data: {
           options: { subwpp: ["715 A"], species: ["Kakap"], year: [2025] },
@@ -175,6 +198,57 @@ describe("DashDataNew", () => {
       expect(screen.getAllByRole("img")).toHaveLength(count);
     },
   );
+
+  it("only offers fish with positive catch for the first Apdesk chart's year and landing", async () => {
+    render(<PerikananApdesk landing="Pelabuhan" />);
+    const fish = (await screen.findByLabelText("Ikan")) as HTMLSelectElement;
+    const [year, secondYear] = screen.getAllByLabelText("Tahun");
+    const options = () => Array.from(fish.options, (option) => option.value);
+    await waitFor(() => expect(options()).toEqual(["Kakap", "Tuna"]));
+    expect(fish.value).toBe("Kakap");
+    expect(screen.getByText("15 kg")).toBeTruthy();
+    fireEvent.change(year, { target: { value: "2022" } });
+    expect(options()).toEqual(["Teri", "Tuna"]);
+    expect(fish.value).toBe("Teri");
+    expect(screen.getByText("7 kg")).toBeTruthy();
+    expect(secondYear).toHaveProperty("value", "2025");
+    fireEvent.change(fish, { target: { value: "Tuna" } });
+    fireEvent.change(year, { target: { value: "2025" } });
+    expect(fish.value).toBe("Tuna");
+    expect(screen.getByText("6 kg")).toBeTruthy();
+    fireEvent.change(year, { target: { value: "2023" } });
+    expect(fish.disabled).toBe(true);
+    expect(fish.value).toBe("");
+    expect(screen.getByText("Tidak ada data")).toBeTruthy();
+    expect(screen.getByText("0 kg")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Lokasi pendaratan"), {
+      target: { value: "Non-pelabuhan" },
+    });
+    expect(options()).toEqual(["Kakap"]);
+    expect(fish.disabled).toBe(false);
+    expect(screen.getAllByText("50 kg")).toHaveLength(2);
+  });
+
+  it("keeps Baronang selected when the Pelabuhan record contains extra spaces", async () => {
+    render(<PerikananApdesk landing="Pelabuhan" />);
+    const fish = (await screen.findByLabelText("Ikan")) as HTMLSelectElement;
+    fireEvent.change(screen.getAllByLabelText("Tahun")[0], {
+      target: { value: "2024" },
+    });
+    expect(fish.value).toBe("Albakora (Thunnus alalunga)");
+    const baronang = screen.getByRole("option", {
+      name: "Baronang (Siganus argenteus)",
+    }) as HTMLOptionElement;
+    fireEvent.change(fish, { target: { value: baronang.value } });
+    expect(fish.value).toBe("Baronang (Siganus argenteus)");
+    expect(screen.getByText("33,950 kg")).toBeTruthy();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Tampilkan Tabel" })[0],
+    );
+    expect(
+      screen.getByRole("cell", { name: "HALMAHERA SELATAN" }),
+    ).toBeTruthy();
+  });
 
   it("keeps Subwpp on chart changes and links to a valid Budidaya page", async () => {
     render(<PerikananCatch />);

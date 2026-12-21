@@ -35,6 +35,7 @@ const actionStyles = {
 };
 
 const entityLabels: Record<string, string> = {
+  explorer: "Data visualisasi",
   app_cms: "Konten aplikasi",
   users: "Pengguna",
   messages: "Pesan",
@@ -49,6 +50,7 @@ const entityLabels: Record<string, string> = {
 };
 
 const entityPageLabels: Record<string, string> = {
+  explorer: "Kelola Data",
   users: "Profil",
   messages: "Kontak",
   datasets: "Data",
@@ -92,6 +94,10 @@ function changedFields(metadata: Record<string, unknown> | null) {
 }
 
 const operationLabels: Record<string, string> = {
+  save: "Simpan data",
+  delete: "Pindah ke sampah",
+  restore: "Pulihkan data",
+  purge: "Hapus permanen",
   UPLOAD_BATCH: "Upload batch data",
   DELETE_BATCH: "Hapus batch data",
   UPDATE_ACCESS: "Ubah hak akses",

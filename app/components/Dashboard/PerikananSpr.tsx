@@ -276,6 +276,7 @@ export default function PerikananSpr() {
       group="Kakap Kerapu"
       page="SPR"
       region={selectedSubwpp}
+      adminFilters={{ Species: selectedSpecies }}
       regions={subwppOptions}
       onRegion={setSelectedSubwpp}
     >

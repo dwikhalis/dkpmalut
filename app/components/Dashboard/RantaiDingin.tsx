@@ -343,7 +343,13 @@ function SiteTable({
   );
 }
 
-export default function RantaiDingin({ sites }: { sites: Site[] }) {
+export default function RantaiDingin({
+  sites,
+  onFilters,
+}: {
+  sites: Site[];
+  onFilters?: (values: Record<string, string>) => void;
+}) {
   const [business, setBusiness] = useState<Business[]>([]);
   const [equipment, setEquipment] = useState<Facility[]>([]);
   const [selected, setSelected] = useState<Site | null>(null);
@@ -357,6 +363,10 @@ export default function RantaiDingin({ sites }: { sites: Site[] }) {
   );
 
   function filter(nextTypes: Business[], nextEquipment: Facility[]) {
+    onFilters?.({
+      Tipe: nextTypes.length === 1 ? nextTypes[0] : "",
+      Fasilitas: nextEquipment.join(","),
+    });
     setBusiness(nextTypes);
     setEquipment(nextEquipment);
     if (selected && !matches(selected, nextTypes, nextEquipment))

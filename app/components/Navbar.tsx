@@ -258,24 +258,6 @@ export default function Navbar({
                       )}
                     </button>
 
-                    {role !== "user" && (
-                      <button
-                        className="flex items-center whitespace-nowrap rounded-md text-left text-sm hover:bg-sky-200 px-3 py-2 min-h-[36px]"
-                        disabled={dashboardLoading}
-                        onClick={(e) => {
-                          setDashboardLoading(true);
-                          e.currentTarget.closest("details")!.open = false;
-                          router.push("/profile/data");
-                        }}
-                      >
-                        {dashboardLoading ? (
-                          <SpinnerLoading size="sm" color="black" />
-                        ) : (
-                          "Data"
-                        )}
-                      </button>
-                    )}
-
                     {/* //! LOGOUT */}
                     <button
                       className="flex items-center whitespace-nowrap rounded-md text-left text-sm hover:bg-sky-200 px-3 py-2 min-h-[36px]"

@@ -335,6 +335,10 @@ export default function PerikananCatch() {
     <DataDashboard
       group="Kakap Kerapu"
       page="Catch"
+      adminFilters={{
+        Tahun: pieYear === barYear ? pieYear : "",
+        "Alat Tangkap": pieGear === barGear ? pieGear : "",
+      }}
       region={selectedSubwpp}
       regions={subwppOptions}
       onRegion={setSelectedSubwpp}

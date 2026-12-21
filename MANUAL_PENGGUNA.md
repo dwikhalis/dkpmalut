@@ -386,3 +386,29 @@ Constraint dan dampak:
 - [ ] Legenda dan preview sudah diperiksa.
 - [ ] Visualisasi sudah disimpan sebelum publikasi.
 - [ ] Item dan jumlah yang akan dihapus sudah diverifikasi.
+
+## 9. Kelola Data visualisasi
+
+Admin dapat membuka **Kelola Data** di dasbor (`/profile/kelola-data`) atau melalui menu **Kelola Data** pada halaman visualisasi. Menu **Data** tetap menangani dataset unggahan dan peta dengan alur publikasinya sendiri.
+
+### Tambah dan perbarui data
+
+1. Pilih kategori dan sumber. Ketiga visualisasi Budidaya menggunakan satu tabel. Kedua jenis pendaratan Tangkap Apdesk juga menggunakan satu tabel.
+2. Gunakan **Cari data** untuk mencari teks atau tahun. Filter kolom mencocokkan nilai persis. **Reset** menghapus filter termasuk yang dibawa dari visualisasi.
+3. Pilih **Tambah Data** untuk membuat catatan. Untuk mengubah atau menyalin catatan, buka menu **⋮** di kolom **Aksi** lalu pilih **Edit** atau **Duplikat**. Duplikat membuka salinan tanpa ID. Ubah kolom pembeda sebelum menyimpan.
+4. Isikan rasio sebagai pecahan, misalnya `0.75` untuk 75%. Pada Rantai Dingin klik peta, geser penanda atau masukkan lintang dan bujur bersama-sama. Keduanya boleh kosong.
+5. Periksa pemberitahuan publikasi dan centang konfirmasi. **Simpan** langsung memperbarui sumber publik. **Ajukan perubahan** menyimpan usulan untuk diperiksa admin lain melalui tab **Pengajuan**. Pengaju tidak dapat meninjau pengajuannya sendiri.
+6. Buka **Lihat Visualisasi** untuk memeriksa hasil. Ekologi menampilkan survei terbaru per KKPD saat halaman dibuka. Pilih **Tahun Survey** untuk melihat hasil survei tahun lain. Peta dan tabel area tetap menggunakan tahun sumber data spasial.
+
+### Impor dan ekspor
+
+- **Ekspor CSV** mengunduh semua catatan hasil filter atau hanya baris yang dicentang pada halaman aktif.
+- Di **Impor CSV**, pilih **Unduh templat CSV** untuk menambah data. Gunakan berkas hasil ekspor untuk memperbarui data. Pertahankan semua kolom, termasuk `id` dan `dkp_revision` pada baris yang akan diperbarui. Kosongkan keduanya untuk catatan baru.
+- Batas setiap impor adalah 500 baris dan 2,5 MB. Pisahkan berkas besar. Sel kosong menghapus nilai kolom opsional. Periksa pratinjau dan jumlah perubahan sebelum mengonfirmasi.
+- Jika satu baris gagal, seluruh impor dibatalkan. Bila data sudah berubah, ekspor ulang sebelum menerapkan koreksi. Panjang ikan yang sama dapat merupakan pengukuran berbeda. Mengimpor ulang Length Frequency tanpa ID akan menambah pengukuran baru.
+
+### Pemulihan dan riwayat
+
+- **Hapus** memindahkan data ke **Sampah** setelah konfirmasi atau persetujuan. Gunakan **Pulihkan** untuk mengembalikannya. **Hapus permanen** menghapus isi catatan dan versi lamanya. Informasi tindakan tetap tercatat di log.
+- Buka **⋮** di kolom **Aksi** lalu pilih **Riwayat data**. **Pulihkan versi sebelumnya** membuka nilai lama untuk diperiksa dan disimpan sebagai versi baru.
+- Waktu di **Riwayat** menggunakan WIT. **Log Aktivitas** mencatat tindakan lintas sumber.

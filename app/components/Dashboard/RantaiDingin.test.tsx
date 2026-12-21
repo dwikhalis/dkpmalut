@@ -291,11 +291,12 @@ it("links pin, details and highlighted rows in both directions", async () => {
 
 it("expands grouped locations at a shared port", async () => {
   const { container } = await renderPage();
+  const [group] = await screen.findAllByRole("button", {
+    name: /Perbesar .* lokasi/,
+  });
   const pins = () => container.querySelectorAll(".rantai-pin").length;
   const before = pins();
-  fireEvent.click(
-    screen.getAllByRole("button", { name: /Perbesar .* lokasi/ })[0],
-  );
+  fireEvent.click(group);
   expect(pins()).toBeGreaterThan(before);
   press("Lihat semua");
   expect(pins()).toBe(before);

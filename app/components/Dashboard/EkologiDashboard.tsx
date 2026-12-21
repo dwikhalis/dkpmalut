@@ -2,8 +2,9 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { DownChevron } from "@/public/icons/iconSets";
 import type { EcologyFeature, EcologyStats } from "@/lib/ekologi/regions";
 import { ecologyUrl, type Ecosystem } from "@/app/datanew/routes";
 import { DataDashboard } from "./DataDashboard";
@@ -99,7 +100,7 @@ type Props = {
   regions: { label: string; value: string }[];
   kkpd: string;
   features: EcologyFeature[];
-  stats: EcologyStats | null;
+  surveys: EcologyStats[];
   offline: boolean;
 };
 
@@ -108,7 +109,7 @@ export default function EkologiDashboard({
   regions,
   kkpd,
   features,
-  stats,
+  surveys,
   offline,
 }: Props) {
   const router = useRouter();
@@ -116,6 +117,10 @@ export default function EkologiDashboard({
   const area = areaStyles[ecosystem];
   const name = ecosystem.toLowerCase();
   const [pending, startTransition] = useTransition();
+  const yearId = useId();
+  const [selectedYear, setSelectedYear] = useState<string>();
+  const stats =
+    surveys.find((row) => (row.Tahun ?? "") === selectedYear) ?? surveys[0];
   const [selection, select] = useState<Selection>(null);
   const [overview, setOverview] = useState(0);
   const viewport = useRef<HTMLDivElement>(null);
@@ -132,7 +137,6 @@ export default function EkologiDashboard({
   }, [selection]);
 
   const indicators: [string, string | number][] = [
-    ["Tahun Survey", stats?.Tahun || "—"],
     [
       "Luas Kawasan (ha)",
       stats?.Luas == null ? "—" : number.format(stats.Luas),
@@ -159,6 +163,7 @@ export default function EkologiDashboard({
     <DataDashboard
       group="Ekologi"
       page={ecosystem}
+      adminFilters={{ Tahun: stats?.Tahun ?? "" }}
       region={kkpd}
       regions={regions}
       regionPending={pending}
@@ -185,6 +190,38 @@ export default function EkologiDashboard({
           <dl
             className={`grid grid-cols-2 gap-2 sm:gap-3 ${statColumns[ecosystem]}`}
           >
+            <div className="relative min-w-0 rounded-xl border border-stone-200 bg-stone-50 p-2 focus-within:ring-2 focus-within:ring-sky-700 has-[:enabled]:hover:border-sky-600 min-[360px]:p-3 lg:p-4">
+              <dt className="text-xs font-semibold text-stone-600 sm:uppercase sm:tracking-wide">
+                <label htmlFor={yearId}>Tahun Survey</label>
+              </dt>
+              <dd className="mt-1 flex min-w-0 items-center justify-between gap-2 text-base font-bold text-sky-950 tabular-nums [overflow-wrap:anywhere] sm:text-lg lg:text-xl">
+                <span aria-hidden="true">
+                  {stats ? stats.Tahun || "Tanpa tahun" : "—"}
+                </span>
+                {stats && (
+                  <DownChevron aria-hidden="true" className="size-5 shrink-0" />
+                )}
+                <span className="absolute inset-0 overflow-hidden rounded-xl opacity-0">
+                  <select
+                    id={yearId}
+                    className="h-full w-full cursor-pointer"
+                    value={stats?.Tahun ?? ""}
+                    disabled={pending || surveys.length === 0}
+                    onChange={(event) => setSelectedYear(event.target.value)}
+                  >
+                    {!surveys.length && <option value="">—</option>}
+                    {surveys.map((survey) => (
+                      <option
+                        key={survey.Tahun ?? ""}
+                        value={survey.Tahun ?? ""}
+                      >
+                        {survey.Tahun || "Tanpa tahun"}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+              </dd>
+            </div>
             {indicators.map(([label, value]) => (
               <div
                 key={label}

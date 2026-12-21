@@ -300,6 +300,7 @@ export default function SosekPekerjaan() {
       group="Sosial Ekonomi"
       page="Pekerjaan"
       region={selectedKkpd}
+      adminFilters={{ Tahun: selectedYear }}
       regions={kkpdOptions}
       onRegion={(value) => {
         setSelectedKkpd(value);

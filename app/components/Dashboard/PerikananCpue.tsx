@@ -220,6 +220,7 @@ export default function PerikananCpue() {
       group="Kakap Kerapu"
       page="CPUE"
       region={selectedSubwpp}
+      adminFilters={{ Species: selectedSpecies }}
       regions={subwppOptions}
       onRegion={setSelectedSubwpp}
     >

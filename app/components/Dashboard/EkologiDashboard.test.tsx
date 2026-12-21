@@ -91,7 +91,7 @@ it.each([
     const data = getEcologyRegion(ecosystem, pataniSayafi, [
       { KKPD: "Patani-Bicoli dan Pulau Sayafi", Tahun: "2022", Luas: area },
     ]);
-    expect(data.stats?.Tahun).toBe("2022");
+    expect(data.surveys[0].Tahun).toBe("2022");
     expect(data.features).toHaveLength(count);
     expect(
       data.features.reduce((sum, f) => sum + f.properties.Luas, 0),
@@ -123,6 +123,7 @@ it("opens the Patani-Sayafi map from the older survey name", () => {
   expect(screen.getAllByRole("combobox")).toEqual([
     screen.getByLabelText("KKPD"),
     screen.getByLabelText("Visualisasi"),
+    screen.getByLabelText("Tahun Survey"),
   ]);
   expect(screen.getByDisplayValue("Patani Sayafi")).toHaveProperty(
     "value",
@@ -144,8 +145,76 @@ it("opens the Patani-Sayafi map from the older survey name", () => {
     85,
   );
   const mapOnly = getEcologyRegion("Lamun", "Kepulauan Sula", [stats]);
-  expect(mapOnly.stats).toBeNull();
+  expect(mapOnly.surveys).toEqual([]);
   expect(mapOnly.features).toHaveLength(37);
+});
+
+it("disables the year filter for a KKPD without surveys", () => {
+  const data = getEcologyRegion("Lamun", "Pulau Mare");
+  render(<EkologiDashboard {...data} offline={false} />);
+  expect(screen.getByLabelText("Tahun Survey")).toHaveProperty(
+    "disabled",
+    true,
+  );
+  expect(screen.getByText(/Data survei belum tersedia/)).toBeTruthy();
+  expect(screen.getAllByRole("radio")).toHaveLength(7);
+});
+
+it("switches Lamun statistics by year without changing the selected map area", () => {
+  const KKPD = "Pulau Mare";
+  const data = getEcologyRegion("Lamun", KKPD, [
+    {
+      KKPD,
+      Tahun: "2025",
+      Luas: 46.63,
+      Tutupan: 0.3427,
+      Kondisi: "Kurang Kaya",
+    },
+    { KKPD: "Kepulauan Sula", Tahun: "2024", Luas: 125 },
+    { KKPD, Tahun: "2026", Luas: 51.25, Tutupan: 0.7, Kondisi: "Kaya" },
+    { KKPD, Tahun: "2025", Luas: 46.63 },
+  ]);
+  render(<EkologiDashboard {...data} offline />);
+  const filter = screen.getByLabelText("Tahun Survey") as HTMLSelectElement;
+  expect(Array.from(filter.options, (option) => option.value)).toEqual([
+    "2026",
+    "2025",
+  ]);
+  expect(filter.value).toBe("2026");
+  const yearCard = filter.closest("dd")!;
+  const yearText = yearCard.querySelector("span[aria-hidden='true']");
+  expect(yearText?.textContent).toBe("2026");
+  expect(yearCard.querySelector("svg")).toBeTruthy();
+  expect(screen.getByText("51,25")).toBeTruthy();
+  const area = screen.getAllByRole("radio")[0];
+  fireEvent.click(area);
+  fireEvent.change(filter, { target: { value: "2025" } });
+  expect(yearText?.textContent).toBe("2025");
+  expect(screen.getByText("46,63")).toBeTruthy();
+  expect(screen.getByText("34,27%")).toBeTruthy();
+  expect(screen.getByText("Kurang Kaya")).toBeTruthy();
+  expect(screen.queryByText("51,25")).toBeNull();
+  expect(area).toHaveProperty("checked", true);
+  expect(screen.getByText("Salinan CSV")).toBeTruthy();
+});
+
+it("updates the MERMAID link with the selected reef survey", () => {
+  const KKPD = "Pulau Mare";
+  const link = "https://explore.datamermaid.org/?lat=0.5";
+  const data = getEcologyRegion("Terumbu Karang", KKPD, [
+    { KKPD, Tahun: "2025", Luas: 120, Link: link },
+    { KKPD, Tahun: "2024", Luas: 117.47, Link: null },
+  ]);
+  render(<EkologiDashboard {...data} offline={false} />);
+  expect(
+    screen.getByRole("link", { name: /MERMAID/ }).getAttribute("href"),
+  ).toBe(link);
+  fireEvent.change(screen.getByLabelText("Tahun Survey"), {
+    target: { value: "2024" },
+  });
+  expect(screen.queryByRole("link", { name: /MERMAID/ })).toBeNull();
+  expect(screen.getByText("Belum tersedia")).toBeTruthy();
+  expect(screen.getByText("117,47")).toBeTruthy();
 });
 
 it("shows the missing map message for a survey-only KKPD", () => {
@@ -188,7 +257,9 @@ it("shows only the two reef statistics and opens the selected KKPD's MERMAID map
   expect(screen.getByDisplayValue("Mare")).toHaveProperty("value", kkpd);
   expect(screen.getByDisplayValue("Terumbu Karang")).toBeTruthy();
   expect(
-    [...container.querySelectorAll("dl dd")].map((node) => node.textContent),
+    [...container.querySelectorAll("dl dd")].map(
+      (node) => node.firstChild?.textContent,
+    ),
   ).toEqual(["2024", "117,47"]);
   const card = screen.getByRole("link", { name: /MERMAID/ });
   expect(card.getAttribute("href")).toBe(link);
@@ -264,7 +335,9 @@ it("matches the Mangrove MPA to the older Makian survey name", () => {
   );
   expect(screen.getByDisplayValue("Mangrove")).toBeTruthy();
   expect(
-    [...container.querySelectorAll("dl dd")].map((node) => node.textContent),
+    [...container.querySelectorAll("dl dd")].map(
+      (node) => node.firstChild?.textContent,
+    ),
   ).toEqual(["2026", "0,05", "7", "85,54%", "566,67", "Baik/Jarang"]);
   const radios = screen.getAllByRole("radio");
   expect(radios).toHaveLength(25);
@@ -293,20 +366,21 @@ it("links Leaflet hover, click, table selection and the KKPD overview", async ()
   const { container } = render(
     <EkologiDashboard
       {...data}
-      stats={{
-        KKPD: data.kkpd,
-        Tahun: "2025",
-        Luas: 46.63,
-        "Jumlah Jenis": 9,
-        Tutupan: 0.3427,
-        Kondisi: "Kurang Kaya",
-      }}
+      surveys={[
+        {
+          KKPD: data.kkpd,
+          Tahun: "2025",
+          Luas: 46.63,
+          "Jumlah Jenis": 9,
+          Tutupan: 0.3427,
+          Kondisi: "Kurang Kaya",
+        },
+      ]}
       offline={false}
     />,
   );
   expect(screen.getByText("34,27%")).toBeTruthy();
-  const year = screen.getByText("Tahun Survey", { selector: "dt" });
-  expect(year.nextElementSibling?.textContent).toBe("2025");
+  expect(screen.getByLabelText("Tahun Survey")).toHaveProperty("value", "2025");
   expect(container.querySelectorAll("dl dd")).toHaveLength(5);
   const radios = screen.getAllByRole("radio") as HTMLInputElement[];
   expect(radios).toHaveLength(7);

@@ -63,3 +63,4 @@ migrations/*
 !migrations/20260802160000_add_fisheries_insert_policies.sql
 !migrations/20260816000000_optimize_length_frequency_chart.sql
 !migrations/20260816010000_fix_dashboard_unanimous_publication.sql
+!migrations/20261221000000_explorer_management.sql
